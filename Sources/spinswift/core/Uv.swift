@@ -2,41 +2,34 @@ import Foundation
 import Logging
 import PythonKit
 
-/// Namespace for `uv`-managed Python environment configuration.
+/// Tools to set up the Python environment managed by `uv`.
 ///
-/// Locates the project's `uv`-managed Python installation and configures
-/// `PYTHON_LIBRARY` and `sys.path` so that `PythonKit` interoperates with
-/// the project's virtual environment (`.venv`).
+/// Finds the project Python installation.
+/// Sets `PYTHON_LIBRARY` and `sys.path` so `PythonKit` works with the `.venv` environment.
 public enum PythonEnvironment {
 
   // MARK: - Public API
 
-  /// Configures PythonKit to use the project's `uv`-managed Python and `.venv`.
+  /// Sets up PythonKit to use the project Python and `.venv`.
   public static func configure() {
-    guard let root = findProjectRoot() else {
-      logger.error("Could not locate project root.")
-      return
-    }
-    guard let version = readPythonVersion(at: root), isValidVersion(version) else {
-      logger.error("Missing or invalid Python version in .python-version.")
-      return
-    }
-    guard let env = discover(version: version) else {
-      logger.error("uv-managed Python \(version) environment not found.")
-      return
-    }
+    guard
+      let root = findProjectRoot(),
+      let version = readPythonVersion(at: root),
+      isValidVersion(version),
+      let env = discover(version: version)
+    else { return }
 
     setenv("PYTHON_LIBRARY", env.libraryPath, 1)
 
     let sys = Python.import("sys")
     sys.path.clear()
-    env.sysPath.forEach { sys.path.append($0) }
+    sys.path.extend(env.sysPath)
     appendVenvSitePackages(root: root, version: version, to: sys)
   }
 
   // MARK: - Types
 
-  /// Resolved environment details consumed during configuration.
+  /// Holds the library path and system path for Python.
   struct Env {
     let libraryPath: String
     let sysPath: [String]
@@ -45,13 +38,11 @@ public enum PythonEnvironment {
   // MARK: - Private
 
   private static let logger = Logger(label: "spinswift.PythonEnvironment")
+  private static let fm = FileManager.default
+  private static let uvRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(
+    ".local/share/uv/python")
 
-  private static let uvRoot: URL =
-    FileManager.default
-    .homeDirectoryForCurrentUser
-    .appendingPathComponent(".local/share/uv/python")
-
-  /// Python script that prints the shared library path followed by `sys.path`.
+  /// Python script that prints the library path then `sys.path`.
   private static let probeScript = """
     import sys, sysconfig, os
     print(os.path.join(
@@ -65,41 +56,33 @@ public enum PythonEnvironment {
     return try! NSRegularExpression(pattern: #"^[0-9]+(\.[0-9]+){0,2}$"#)
   }()
 
-  /// Validates that `s` is a safe, semver-like Python version (e.g. `3.11`, `3.11.15`).
+  /// Checks if `s` is a valid Python version such as `3.11` or `3.11.15`.
   private static func isValidVersion(_ s: String) -> Bool {
-    let range = NSRange(s.startIndex..., in: s)
-    return versionRegex.firstMatch(in: s, options: [], range: range) != nil
+    versionRegex.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
   }
 
-  /// Walks parents of the current directory to locate the project root.
+  /// Walks up parent directories to find the project root.
   ///
-  /// Preference order, collected during traversal:
-  /// 1. A directory containing both `.python-version` and `.venv`.
-  /// 2. A directory containing `.python-version`.
-  /// This avoids selecting nested Swift packages (e.g. `Examples/`) that
-  /// may ship their own `.python-version` but no Python environment.
+  /// First looks for a directory with both `.python-version` and `.venv`.
+  /// Then falls back to a directory with only `.python-version`.
   private static func findProjectRoot(maxDepth: Int = 32) -> URL? {
-    let fm = FileManager.default
     var current = URL(fileURLWithPath: fm.currentDirectoryPath)
     var versionOnlyFallback: URL?
 
     for _ in 0..<maxDepth {
-      let hasVersion = fm.fileExists(
-        atPath: current.appendingPathComponent(".python-version").path)
-      let hasVenv = fm.fileExists(
-        atPath: current.appendingPathComponent(".venv").path)
+      let hasVersion = fm.fileExists(atPath: current.appendingPathComponent(".python-version").path)
+      let hasVenv = fm.fileExists(atPath: current.appendingPathComponent(".venv").path)
 
       if hasVersion && hasVenv { return current }
-      if hasVersion && versionOnlyFallback == nil { versionOnlyFallback = current }
+      if hasVersion { versionOnlyFallback = current }
 
-      let parent = current.deletingLastPathComponent()
-      if parent.path == current.path { break }
-      current = parent
+      guard current.path != current.deletingLastPathComponent().path else { break }
+      current = current.deletingLastPathComponent()
     }
     return versionOnlyFallback
   }
 
-  /// Reads the trimmed contents of `.python-version` at the project root.
+  /// Reads the `.python-version` file at the project root.
   private static func readPythonVersion(at root: URL) -> String? {
     let file = root.appendingPathComponent(".python-version")
     guard let raw = try? String(contentsOf: file, encoding: .utf8) else {
@@ -109,29 +92,24 @@ public enum PythonEnvironment {
     return raw.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  /// Resolves the shared library path and `sys.path` for the requested Python version.
+  /// Finds the library path and `sys.path` for the requested Python version.
   private static func discover(version: String) -> Env? {
-    guard let versionDir = findVersionDirectory(version: version) else {
-      logger.error("No uv-managed directory matches cpython-\(version).")
-      return nil
-    }
-    let exec = versionDir.appendingPathComponent("bin/python3")
-    guard FileManager.default.fileExists(atPath: exec.path) else {
-      logger.error("Python executable not found at \(exec.path)")
-      return nil
-    }
-    return queryPython(executable: exec)
+    guard
+      let versionDir = findVersionDirectory(version: version),
+      fm.fileExists(atPath: versionDir.appendingPathComponent("bin/python3").path)
+    else { return nil }
+
+    return queryPython(executable: versionDir.appendingPathComponent("bin/python3"))
   }
 
   /// Finds the first `cpython-<version>*` directory under the uv root.
   private static func findVersionDirectory(version: String) -> URL? {
-    let contents =
-      (try? FileManager.default.contentsOfDirectory(
-        at: uvRoot, includingPropertiesForKeys: nil)) ?? []
-    return contents.first { $0.lastPathComponent.contains("cpython-\(version)") }
+    (try? fm.contentsOfDirectory(at: uvRoot, includingPropertiesForKeys: nil))?.first {
+      $0.lastPathComponent.contains("cpython-\(version)")
+    }
   }
 
-  /// Invokes the Python executable with `probeScript` and parses its output.
+  /// Runs the Python executable with `probeScript` and parses the output.
   private static func queryPython(executable: URL) -> Env? {
     let process = Process()
     let pipe = Pipe()
@@ -153,34 +131,29 @@ public enum PythonEnvironment {
       return nil
     }
 
-    let lines =
-      output
-      .split(separator: "\n", omittingEmptySubsequences: false)
-      .map(String.init)
-    guard let libraryPath = lines.first, !libraryPath.isEmpty else {
-      logger.error("Could not determine Python library path.")
-      return nil
-    }
-    let sysPath = lines.dropFirst().filter { !$0.isEmpty }
+    let lines = output.components(separatedBy: .newlines)
+    guard let libraryPath = lines.first?.nonEmpty else { return nil }
+    let sysPath = lines.dropFirst().compactMap { $0.nonEmpty }
     return Env(libraryPath: libraryPath, sysPath: sysPath)
   }
 
-  /// Appends the project's `.venv` site-packages directory to `sys.path` when present.
-  private static func appendVenvSitePackages(
-    root: URL, version: String, to sys: PythonObject
-  ) {
-    let site =
+  /// Adds the `.venv` site-packages directory to `sys.path` if it exists.
+  private static func appendVenvSitePackages(root: URL, version: String, to sys: PythonObject) {
+    let sitePath =
       root
-      .appendingPathComponent(".venv")
-      .appendingPathComponent("lib")
-      .appendingPathComponent("python\(version)")
-      .appendingPathComponent("site-packages")
+      .appendingPathComponent(".venv/lib/python\(version)/site-packages")
       .path
-    guard FileManager.default.fileExists(atPath: site) else {
-      logger.warning("site-packages not found at \(site)")
+
+    guard fm.fileExists(atPath: sitePath) else {
+      logger.warning("site-packages not found at \(sitePath)")
       return
     }
-    let alreadyPresent = Bool(sys.path.__contains__(site)) ?? false
-    if !alreadyPresent { sys.path.append(site) }
+    if !(Bool(sys.path.__contains__(sitePath)) ?? false) {
+      sys.path.append(sitePath)
+    }
   }
+}
+
+extension String {
+  fileprivate var nonEmpty: String? { isEmpty ? nil : self }
 }

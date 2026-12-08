@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -18,7 +18,7 @@ let package: Package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/pvieito/PythonKit.git", from: "0.5.1"),
-    .package(url: "https://github.com/swiftlang/swift-testing.git", from: "6.3.1"),
+    .package(url: "https://github.com/swiftlang/swift-testing.git", from: "6.4.3"),
     .package(url: "https://github.com/swiftlang/swift-format.git", branch: "main"),
     .package(url: "https://github.com/apple/swift-log.git", branch: "main"),
   ],
