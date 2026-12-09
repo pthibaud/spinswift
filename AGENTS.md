@@ -2,8 +2,8 @@
 
 ## Project Overview
 
-This project, `spinswift`, is a command-line application written in Swift for performing atomic spin simulations. It targets the MacOS and Debian 12/13 platforms. Based on the source code, it appears to be a tool for solid-state physics research, specifically for simulating properties of magnetic materials. The main application simulates the behavior of Nickel in a face-centered cubic (FCC) crystal lattice to determine its Curie temperature. The project relies on the GNU Scientific Library (GSL) and PythonKit for numerical calculations and Python interoperability, respectively.
-The interoperability with python is performed by using the astral-uv package manager for adding python modules. The project uses the `Uv.swift` component to automatically configure the Python environment by detecting the project root via `.python-version` and `.venv` files.
+This project, `spinswift`, is a command-line application written in Swift for performing atomic spin simulations. It targets the macOS and Debian 12/13 platforms. Based on the source code, it appears to be a tool for solid-state physics research, specifically for simulating properties of magnetic materials. The main application simulates the behavior of Nickel in a face-centered cubic (FCC) crystal lattice to determine its Curie temperature. The project relies on the GNU Scientific Library (GSL) and PythonKit for numerical calculations and Python interoperability, respectively.
+The interoperability with Python is performed using the astral-uv package manager for adding Python modules. The project uses the `Uv.swift` component to automatically configure the Python environment by detecting the project root via the `.python-version` file and the `.venv` directory.
 First be sure to synchronize the requested python modules by running the following command:
 
 ```bash
@@ -17,9 +17,9 @@ The project uses the Swift Package Manager for building, running, and testing.
 
 ### Building
 
-To build the project library, ensure you have Swift 6.3 or later installed. Then run the following command:
+To build the project library, ensure you have Swift 6.4 or later installed. Then run the following command:
 
-```swift
+```bash
 swift build
 ```
 
@@ -29,25 +29,25 @@ To run the simulation programs that use the library, use the following command:
 
 ```bash
 source .venv/bin/activate
-cd Examples/CurieTemperatureNi
-swift run
+cd Examples
+swift run CurieTemperatureNi
 ```
 
 ### Testing
 
 To run the test suite for the library, use the following command:
 
-```swift
+```bash
 PYTHON_LOADER_LOGGING=TRUE PYTHON_VERSION=$(cat .python-version) swift test
 ```
 
 ### Documentation
 
-To generate and preview the documentation, use the following commands:
+DocC `generate-documentation` / `preview-documentation` commands require a DocC plugin in `Package.swift`; none is currently configured. Once added, commands are:
 
-```swift
+```bash
 swift package generate-documentation
-swift package --disable-sandbox preview-documentation --target spinswift
+swift package --disable-sandbox preview-documentation --target Spinswift
 ```
 When you need to search docs, use `context7` tools.
 
@@ -59,7 +59,7 @@ When you need to search docs, use `context7` tools.
     - **Integration Tests**: GSL library integration with tests for Bessel, exponential, error, gamma, trigonometric, logarithmic, and power functions
     - **Property Tests**: Mathematical property verification including matrix trace, determinant, inverse, and operator overloading
 *   **Dependencies:** The project has system dependencies on the GNU Scientific Library (GSL) and PythonKit. GSL must be installed on the system, and `Package.swift` specifies how to locate it using `pkg-config`. PythonKit is a Swift Package Manager dependency.
-*   **Code Structure:** The core functionalities are abstracted into different files within the `Sources/Spinswift/core/` directory. Each file has to be formatted using `swift-format -i file.swift`
+*   **Code Structure:** The core functionalities are abstracted into different files within the `Sources/spinswift/core/` directory. Each file is formatted using `swift-format format -i file.swift`
 
 ## Core Components
 
@@ -75,9 +75,7 @@ When you need to search docs, use `context7` tools.
 2. **SimulationProgram.swift** - Manages different simulation programs:
    - **Curie Temperature**: Simulates multi-spin dynamics with temperature sweep
    - **Optical Pulse**: Simulates laser pulse effects on magnetization
-   - **Time Dynamics**: Simulates single spin dynamics
-   - **Paramagnetic Spins**: Simulates multi-spin systems without exchange interactions
-   - **Macrospin**: Simplified single-particle model
+   - **Time Dynamics**: Simulates individual or multi-spin dynamics
 
 3. **Interaction.swift** - Manages interactions between atoms:
    - Exchange interactions
@@ -126,10 +124,11 @@ When you need to search docs, use `context7` tools.
    - Distance calculations with periodic boundary conditions
 
 9. **LaserHeating.swift** - Laser excitation and heating:
-    - Two-Temperature (2TM) and Three-Temperature (3TM) models
-    - Gaussian pulse simulation
-    - Electron-phonon coupling
-    - Temperature evolution with different integration methods
+    - Two-Temperature (2TM) model (active)
+    - Private inactive Three-Temperature (3TM) equations
+    - Gaussian pulse simulation with `ComputeInstantPower`
+    - Electron-phonon coupling in active 2TM
+    - Temperature evolution using `AdvanceTemperaturesGaussian` with `euler`, `rk1`, `rk2`, `rk4`
 
 10. **FileManagement.swift** - Data I/O:
     - Save simulation results to files
@@ -181,35 +180,28 @@ Simulates multi-spin dynamics with temperature sweep to determine the Curie curv
 ### 2. Optical Pulse
 Simulates laser pulse effects on magnetization:
 - Gaussian pulse excitation
-- Two-Temperature (2TM) and Three-Temperature (3TM) Models for electron, phonon, and spin dynamics
-- Electron-phonon coupling
+- Two-Temperature (2TM) Model for electron-phonon dynamics (active)
 - Magnetization dynamics under laser heating
 
 ### 3. Time Dynamics
-Simulates single spin dynamics:
-- Time evolution of individual spins
+Simulates individual or multi-spin dynamics:
+- Time evolution of spin systems
 - Various magnetic interactions
 - Integration over specified time intervals
 
 ### 4. Paramagnetic Spins
-Simulates multi-spin systems without exchange interactions:
-- Paramagnetic behavior
-- Thermal effects on spin orientation
-- Susceptibility calculations
+`simulate(Program: "paramagnetic_spins", ...)` is recognized but currently does nothing (`break`); no paramagnetic implementation is wired.
 
 ### 5. Macrospin with dLLB
-Simplified single-particle model:
-- Single spin dynamics
-- User-defined external fields
-- Basic integration methods
+Not currently dispatched by `SimulationProgram.simulate`; `macrospin` appears in help output but has no case. Simplified single-particle dLLB can be constructed directly with `Atom` + `dllb_euler`/`dllb_rk4`, user-defined external fields, and supported integration methods.
 
 ## Key Features
 
 - **Multi-scale simulations**: From single spins to crystal lattices
-- **Quantum/Classical Thermostats**: with Electron/Phonon/Spin Temperature Models (2TM/3TM)
+- **Quantum/Classical Thermostats**: active 2TM laser heating; private inactive 3TM equations present
 - **Multiple integration methods**: Euler, RK4, and Symplectic integrators for different accuracy and stability needs
 - **Comprehensive analysis**: Magnetization, energy, susceptibility
-- **Crystal structure generation**: FCC, BCC, and custom lattices
+- **Crystal structure generation**: Supercell replication from arbitrary unit cells; CIF loading; custom/FCC/BCC unit cells when supplied; atom substitution
 - **Laser heating simulations**: For ultrafast magnetism studies
 - **Periodic boundary conditions**: For realistic bulk material simulations
 - **Extensive testing**: Unit tests for core functionality
@@ -219,7 +211,7 @@ Simplified single-particle model:
 The project implements several key physical models:
 
 1. **dLLB Equation**: Dynamic Landau-Lifshitz-Bloch equation for spin dynamics ([see dLLBS](https://arxiv.org/abs/2510.04562)) 
-2. **Two-Temperature and Three-Temperature Models (TTM/3TM)**: For laser heating simulations ([see applications](https://arxiv.org/abs/2502.07375))
+2. **Two-Temperature Model (TTM)**: For laser heating simulations ([see applications](https://arxiv.org/abs/2502.07375)); private inactive Three-Temperature (3TM) `LHS3TM` equations present
 3. **Exchange Interactions**: Heisenberg exchange between spins
 4. **Dzyaloshinskii-Moriya Interaction (DMI)**: Chiral interaction between neighboring spins
 5. **Zeeman Field**: External magnetic field effects
@@ -243,18 +235,18 @@ The project includes example implementations in the `Examples/` directory:
 ### CurieTemperatureNi
 This example demonstrates a Nickel Curie temperature simulation:
 - **main.swift**: Main simulation program for Nickel FCC crystal. It loads the crystal structure from `Ni.cif` using the `CIFReader` class.
-- **Package.swift**: Swift Package configuration for the example
+- **Package.swift**: Defined in the root `Examples/Package.swift`; product `CurieTemperatureNi`
 
 ### sLLG
-Advanced example demonstrating stochastic Landau-Lifshitz-Gilbert dynamics:
-- Loads Nickel FCC structure and creates a supercell
-- Uses symplectic integration for magnetization dynamics
+Example demonstrating stochastic Landau-Lifshitz-Gilbert dynamics:
+- Loads `Ni.cif` using Pymatgen `CifParser`; calls `make_supercell([1,1,1])`
+- Uses `LLG_Euler` integration for magnetization dynamics
 - Real-time visualization using `matplotlib` via `PythonKit`
 
 ### SimpleTest
 Minimal example verifying the environment:
 - Checks Python interoperability and `numpy` integration
-- Validates CIF file parsing using `pymatgen`
+- Validates CIF file parsing using `pymatgen.io.cif.CifParser` on `Ni.cif`
 
 ## Testing Strategy
 
@@ -263,15 +255,15 @@ The project uses the Swift Testing framework. The test suite is located in `Test
 ### Unit and Precision Tests
 -   **Periodic Table Data**: Verifies the accuracy of element data lookups, such as atomic radius and symbol (`testPeriodicTable`).
 -   **Linear Algebra Operations**: Covers `Matrix3` and `Vector3` operations, including initializers, arithmetic operators (+, -, *, **), and mathematical properties (trace, determinant, inverse, etc.). Precision for floating-point comparisons is set to `1e-9` (`testLinearAlgebra`).
--   **Spin Dynamics Model**: Ensures the `rhs` (right-hand side) method for the quantum thermostat produces valid, non-NaN results for spin and sigma moments (`testRHSWithQuantumThermostat`).
+-   **Spin Dynamics Model**: `testThermostat` verifies `computeThermalCoefficient()` for classical, `quantum2` (quadratic), and `quantum4` (quartic) thermostats; `testDLLBZeroTemperatureConsistency` checks `dllb_rk4` against `llg_symplectic` at zero temperature; `testAtomIntegrationPrecession` checks precession integrators.
 
 ### Integration Tests
 -   **GNU Scientific Library (GSL)**: Validates the correctness of various GSL special functions (Bessel, gamma, erf, etc.) by comparing them against known values with a strict tolerance of `1e-15` (`testGSL`).
 -   **Python Interoperability (PythonKit & Pymatgen)**:
     -   Confirms that Swift can correctly interact with Python libraries via `PythonKit`.
-    -   The test (`testPymatgenCoreStructureLattice`) dynamically modifies Python's `sys.path` to include the project's virtual environment (`.venv/lib/python3.13/site-packages`), ensuring `pymatgen` is importable.
-    -   It loads an iron crystal structure from a CIF file (`Assets/Fe.cif`) using `pymatgen.core.Structure.from_file`.
-    -   It verifies the loaded structure's lattice parameters (a, b, c, alpha, beta, gamma) and confirms that the atomic species is correctly identified as Iron ("Fe").
+    -   The test (`testPymatgenCoreStructureLattice`) calls `PythonEnvironment.configure()`; `Uv.swift` clears and rebuilds `sys.path` and appends `.venv/lib/python3.11/site-packages` when it exists (Python version read from `.python-version`, currently 3.11), ensuring `pymatgen` is importable.
+    -   It loads a crystal structure from a CIF file (`Assets/Fe.cif`) using `pymatgen.core.Structure.from_file`.
+    -   It verifies the loaded structure's lattice parameters (a, b, c, alpha, beta, gamma) and confirms the atomic species is Fe.
 
 ## Behavioral for coding
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
