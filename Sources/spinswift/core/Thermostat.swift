@@ -79,7 +79,7 @@ public class Thermostat: Codable {
   /// - Returns: The calculated thermal coefficient.
   internal func computeThermalCoefficient() -> Double {
     // Return cached value if temperature hasn't changed
-    if let cachedT = cachedT, let cachedValue = cachedValue, cachedT == T {
+    if let cachedT: Double = cachedT, let cachedValue: Double = cachedValue, cachedT == T {
       return cachedValue
     }
 

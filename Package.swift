@@ -6,8 +6,8 @@ import PackageDescription
 let package: Package = Package(
   name: "Spinswift",
   platforms: [
-    .macOS(.v26),
-    .custom("Debian", versionString: "12"),
+    .macOS(.v27),
+    .custom("Debian", versionString: "13"),
   ],
   products: [
     // Products define the executables and libraries a package produces, making them visible to other packages.
@@ -17,8 +17,8 @@ let package: Package = Package(
         ),
   ],
   dependencies: [
-    .package(url: "https://github.com/pvieito/PythonKit.git", from: "0.5.1"),
-    .package(url: "https://github.com/swiftlang/swift-testing.git", from: "6.4.3"),
+    .package(url: "https://github.com/pvieito/PythonKit.git", branch: "main"),
+    .package(url: "https://github.com/swiftlang/swift-testing.git", from: "6.4.4"),
     .package(url: "https://github.com/swiftlang/swift-format.git", branch: "main"),
     .package(url: "https://github.com/apple/swift-log.git", branch: "main"),
   ],
