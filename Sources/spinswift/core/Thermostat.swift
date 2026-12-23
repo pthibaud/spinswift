@@ -41,6 +41,9 @@ public class Thermostat: Codable {
   }
 
   /// Initializes a new thermostat with the given parameters.
+  ///
+  /// All parameters default to zero (or an empty string for `type`); callers are
+  /// expected to supply physically meaningful values before running a simulation.
   /// - Parameters:
   ///   - type: The type of thermostat.
   ///   - Tc: The critical temperature.
@@ -76,8 +79,8 @@ public class Thermostat: Codable {
   /// - Returns: The calculated thermal coefficient.
   internal func computeThermalCoefficient() -> Double {
     // Return cached value if temperature hasn't changed
-    if let cT = cachedT, let cV = cachedValue, cT == T {
-      return cV
+    if let cachedT = cachedT, let cachedValue = cachedValue, cachedT == T {
+      return cachedValue
     }
 
     let result: Double
@@ -124,10 +127,10 @@ public class Thermostat: Codable {
   /// Computes the QFDR using a quadratic magnon density of states (DOS).
   /// - Returns: The calculated thermal coefficient.
   internal func computeQFDR() -> Double {
-    let β: Double = (k_B.value * T)
-    let D0: Double = 1 - (T / Tc)
-    let Ed: Double = magnonEnergy * pow(D0, 1 / 3)
-    let u: Double = (Ed / β)
+    let beta: Double = (k_B.value * T)
+    let d0: Double = 1 - (T / Tc)
+    let ed: Double = magnonEnergy * pow(d0, 1 / 3)
+    let u: Double = (ed / beta)
 
     // Create the simplest magnetic DOS as an integrand closure
     let integrand: (Double) -> Double = { (x: Double) -> Double in
@@ -136,7 +139,7 @@ public class Thermostat: Codable {
     }
 
     // Apply scaling factors
-    let scalingFactor: Double = 0.75 * Ed * pow(u, -1.5)
+    let scalingFactor: Double = 0.75 * ed * pow(u, -1.5)
 
     // Use the backend method for integration
     return computeQFDRBackend(
@@ -148,7 +151,7 @@ public class Thermostat: Codable {
   /// Computes the QFDR using a quartic magnon density of states (DOS).
   /// - Returns: The calculated thermal coefficient.
   internal func computeQFDRQuartic() -> Double {
-    let β: Double = (k_B.value * T)
+    let beta: Double = (k_B.value * T)
 
     // Create the magnetic DOS as an integrand closure
     let integrand: (Double) -> Double = { (w: Double) -> Double in
@@ -160,7 +163,7 @@ public class Thermostat: Codable {
       let innerValue2: Double = (1 / (2 * self.vanHoveSingularityDOS)) * (1 - sqrtInner)
       guard innerValue2 >= 0 else { return 0.0 }
 
-      let term1: Double = ℏ.value * w / (exp(ℏ.value * w / β) - 1)
+      let term1: Double = ℏ.value * w / (exp(ℏ.value * w / beta) - 1)
       let term2: Double = innerValue2.squareRoot() / sqrtInner
       return term1 * term2
     }
