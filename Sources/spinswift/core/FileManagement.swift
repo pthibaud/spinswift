@@ -29,7 +29,7 @@ internal class FileStreamer {
   private let url: URL
 
   init(fileName: String) throws {
-    let documentDirectory = try FileManager.default.url(
+    let documentDirectory: URL = try FileManager.default.url(
       for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     self.url = documentDirectory.appendingPathComponent(fileName).appendingPathExtension("dat")
 

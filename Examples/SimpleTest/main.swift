@@ -3,21 +3,21 @@ import Spinswift
 
 PythonEnvironment.configure()
 
-let sys = Python.import("sys")
+let sys: PythonObject = Python.import("sys")
 
 print("Python \(sys.version_info.major).\(sys.version_info.minor)")
 print("Python Version: \(sys.version)")
 print("Python Encoding: \(sys.getdefaultencoding().upper())")
 print("Python Path: \(sys.path)")
 
-let num = Python.import("numpy")
-let a = num.array([1,2,3])
-let b = num.array([4,5,6])
-let c = a + b 
+let num: PythonObject = Python.import("numpy")
+let a: PythonObject = num.array([1,2,3])
+let b: PythonObject = num.array([4,5,6])
+let c: PythonObject = a + b 
 print(c)
 
-let pym = Python.import("pymatgen.io.cif")
-let cif = pym.CifParser("./SimpleTest/Ni.cif")
+let pym: PythonObject = Python.import("pymatgen.io.cif")
+let cif: PythonObject = pym.CifParser("./SimpleTest/Ni.cif")
 print(cif.parse_structures(primitive:false)[0])
 print(cif.parse_structures(primitive:true)[0])
 

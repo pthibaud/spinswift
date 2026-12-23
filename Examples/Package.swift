@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 // The swift-tools-version declares the minimum version of Swift required to build this package.import PackageDescription
 
 import PackageDescription
@@ -6,7 +6,7 @@ import PackageDescription
 let package: Package = Package(
   name: "Examples",
   platforms: [
-    .macOS(.v26),
+    .macOS(.v27),
     .custom("Debian", versionString: "13"),
   ],
   products: [
@@ -21,8 +21,8 @@ let package: Package = Package(
       targets: ["sLLG"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/pvieito/PythonKit.git", from: "0.5.1"),
-    .package(url: "https://github.com/apple/swift-log", from: "1.9.0"),
+    .package(url: "https://github.com/pvieito/PythonKit.git", branch: "main"),
+    .package(url: "https://github.com/apple/swift-log", from: "1.18.0"),
     .package(name: "Spinswift", path: "../"),
     //.package(url: "https://github.com/pthibaud/spinswift.git", branch: "refactor")
   ],

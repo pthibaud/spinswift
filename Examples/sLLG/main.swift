@@ -4,16 +4,16 @@ import Spinswift
 
 PythonEnvironment.configure()
 
-let logger = Logger(label: "sLLG")
+let logger: Logger = Logger(label: "sLLG")
 
-let cif = Python.import("pymatgen.io.cif")
+let cif: PythonObject = Python.import("pymatgen.io.cif")
 
-let base = cif.CifParser("Ni.cif").parse_structures(primitive: false)[0]
-let structure = base.make_supercell([1, 1, 1])
+let base: PythonObject = cif.CifParser("Ni.cif").parse_structures(primitive: false)[0]
+let structure: PythonObject = base.make_supercell([1, 1, 1])
 
 logger.info("Structure = \(structure)")
 
-let lattice = structure.lattice
+let lattice: PythonObject = structure.lattice
 
 logger.info("a : \(lattice.a)")
 logger.info("b : \(lattice.b)")
@@ -24,8 +24,8 @@ logger.info("gamma : \(lattice.gamma)")
 
 var atoms: [Atom] = []
 
-for site in structure {
-  let atom = Atom(
+for site: PythonObject in structure {
+  let atom: Atom = Atom(
     name: String(site.specie.symbol)!,
     type: 1,
     position: Vector3(
@@ -56,13 +56,13 @@ E.evolve(
   file: "output",
   thermostat: Thermo)
 
-let plt = Python.import("matplotlib.pyplot")
-let np = Python.import("numpy")
+let plt: PythonObject = Python.import("matplotlib.pyplot")
+let np: PythonObject = Python.import("numpy")
 
-let os = Python.import("os")
+let os: PythonObject = Python.import("os")
 os.chdir(os.environ["HOME"])
 
-let graph = np.loadtxt("./Documents/output.dat", delimiter: " ", unpack: true)
+let graph: PythonObject = np.loadtxt("./Documents/output.dat", delimiter: " ", unpack: true)
 
 plt.plot(graph[0], graph[1], label: "Mx")
 plt.plot(graph[0], graph[2], label: "My")
