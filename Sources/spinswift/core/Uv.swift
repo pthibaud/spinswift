@@ -13,15 +13,15 @@ public enum PythonEnvironment {
   /// Sets up PythonKit to use the project Python and `.venv`.
   public static func configure() {
     guard
-      let root = findProjectRoot(),
-      let version = readPythonVersion(at: root),
+      let root: URL = findProjectRoot(),
+      let version: String = readPythonVersion(at: root),
       isValidVersion(version),
-      let env = discover(version: version)
+      let env: PythonEnvironment.Env = discover(version: version)
     else { return }
 
     setenv("PYTHON_LIBRARY", env.libraryPath, 1)
 
-    let sys = Python.import("sys")
+    let sys: PythonObject = Python.import("sys")
     sys.path.clear()
     sys.path.extend(env.sysPath)
     appendVenvSitePackages(root: root, version: version, to: sys)
@@ -37,13 +37,13 @@ public enum PythonEnvironment {
 
   // MARK: - Private
 
-  private static let logger = Logger(label: "spinswift.PythonEnvironment")
-  private static let fm = FileManager.default
-  private static let uvRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(
+  private static let logger: Logger = Logger(label: "spinswift.PythonEnvironment")
+  private static let fm: FileManager = FileManager.default
+  private static let uvRoot: URL = fm.homeDirectoryForCurrentUser.appendingPathComponent(
     ".local/share/uv/python")
 
   /// Python script that prints the library path then `sys.path`.
-  private static let probeScript = """
+  private static let probeScript: String = """
     import sys, sysconfig, os
     print(os.path.join(
       sysconfig.get_config_var('LIBDIR'),
@@ -66,12 +66,12 @@ public enum PythonEnvironment {
   /// First looks for a directory with both `.python-version` and `.venv`.
   /// Then falls back to a directory with only `.python-version`.
   private static func findProjectRoot(maxDepth: Int = 32) -> URL? {
-    var current = URL(fileURLWithPath: fm.currentDirectoryPath)
+    var current: URL = URL(fileURLWithPath: fm.currentDirectoryPath)
     var versionOnlyFallback: URL?
 
     for _ in 0..<maxDepth {
-      let hasVersion = fm.fileExists(atPath: current.appendingPathComponent(".python-version").path)
-      let hasVenv = fm.fileExists(atPath: current.appendingPathComponent(".venv").path)
+      let hasVersion: Bool = fm.fileExists(atPath: current.appendingPathComponent(".python-version").path)
+      let hasVenv: Bool = fm.fileExists(atPath: current.appendingPathComponent(".venv").path)
 
       if hasVersion && hasVenv { return current }
       if hasVersion { versionOnlyFallback = current }
@@ -84,8 +84,8 @@ public enum PythonEnvironment {
 
   /// Reads the `.python-version` file at the project root.
   private static func readPythonVersion(at root: URL) -> String? {
-    let file = root.appendingPathComponent(".python-version")
-    guard let raw = try? String(contentsOf: file, encoding: .utf8) else {
+    let file: URL = root.appendingPathComponent(".python-version")
+    guard let raw: String = try? String(contentsOf: file, encoding: .utf8) else {
       logger.error("Could not read .python-version at \(file.path)")
       return nil
     }
@@ -95,7 +95,7 @@ public enum PythonEnvironment {
   /// Finds the library path and `sys.path` for the requested Python version.
   private static func discover(version: String) -> Env? {
     guard
-      let versionDir = findVersionDirectory(version: version),
+      let versionDir: URL = findVersionDirectory(version: version),
       fm.fileExists(atPath: versionDir.appendingPathComponent("bin/python3").path)
     else { return nil }
 
@@ -111,8 +111,8 @@ public enum PythonEnvironment {
 
   /// Runs the Python executable with `probeScript` and parses the output.
   private static func queryPython(executable: URL) -> Env? {
-    let process = Process()
-    let pipe = Pipe()
+    let process: Process = Process()
+    let pipe: Pipe = Pipe()
     process.executableURL = executable
     process.arguments = ["-c", probeScript]
     process.standardOutput = pipe
@@ -125,21 +125,21 @@ public enum PythonEnvironment {
     }
     process.waitUntilExit()
 
-    let data = pipe.fileHandleForReading.readDataToEndOfFile()
-    guard let output = String(data: data, encoding: .utf8) else {
+    let data: Data = pipe.fileHandleForReading.readDataToEndOfFile()
+    guard let output: String = String(data: data, encoding: .utf8) else {
       logger.error("Could not decode Python probe output.")
       return nil
     }
 
-    let lines = output.components(separatedBy: .newlines)
-    guard let libraryPath = lines.first?.nonEmpty else { return nil }
-    let sysPath = lines.dropFirst().compactMap { $0.nonEmpty }
+    let lines: [String] = output.components(separatedBy: .newlines)
+    guard let libraryPath: String = lines.first?.nonEmpty else { return nil }
+    let sysPath: [String] = lines.dropFirst().compactMap { $0.nonEmpty }
     return Env(libraryPath: libraryPath, sysPath: sysPath)
   }
 
   /// Adds the `.venv` site-packages directory to `sys.path` if it exists.
   private static func appendVenvSitePackages(root: URL, version: String, to sys: PythonObject) {
-    let sitePath =
+    let sitePath: String =
       root
       .appendingPathComponent(".venv/lib/python\(version)/site-packages")
       .path

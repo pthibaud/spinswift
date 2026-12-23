@@ -39,7 +39,7 @@ public class Integrate: Codable {
     finalTime: Double, Δt: Double, method: String, file: String, thermostat: Thermostat
   ) {
     var currentTime: Double = 0.0
-    let analysis = Analysis(h.atoms)
+    let analysis: Analysis = Analysis(h.atoms)
 
     // Initialize streamer if a filename is provided
     var streamer: FileStreamer? = nil
@@ -52,12 +52,12 @@ public class Integrate: Codable {
         a.advanceMoments(method: method, Δt: Δt, thermostat: thermostat)
       }
 
-      let summary = analysis.getMagnetizationSummary()
-      let magnetizationVector = summary.vector
-      let magnetizationNorm = summary.length
+      let summary: (vector: Vector3, length: Double) = analysis.getMagnetizationSummary()
+      let magnetizationVector: Vector3 = summary.vector
+      let magnetizationNorm: Double = summary.length
 
-      if let streamer = streamer {
-        let line =
+      if let streamer: FileStreamer = streamer {
+        let line: String =
           "\(currentTime) \(magnetizationVector.x) \(magnetizationVector.y) \(magnetizationVector.z) \(magnetizationNorm)"
         streamer.writeLine(line)
       }
@@ -84,7 +84,7 @@ public class Integrate: Codable {
     finalTime: Double, Δt: Double, method: String, file: String, thermostat: Thermostat
   ) {
     var currentTime: Double = 0.0
-    let analysis = Analysis(h.atoms)
+    let analysis: Analysis = Analysis(h.atoms)
 
     // Initialize streamer if a filename is provided
     var streamer: FileStreamer? = nil
@@ -105,12 +105,12 @@ public class Integrate: Codable {
         h.atoms[i].advanceMoments(method: method, Δt: 0.5 * Δt, thermostat: thermostat)
       }
 
-      let summary = analysis.getMagnetizationSummary()
-      let magnetizationVector = summary.vector
-      let magnetizationNorm = summary.length
+      let summary: (vector: Vector3, length: Double) = analysis.getMagnetizationSummary()
+      let magnetizationVector: Vector3 = summary.vector
+      let magnetizationNorm: Double = summary.length
 
-      if let streamer = streamer {
-        let line =
+      if let streamer: FileStreamer = streamer {
+        let line: String =
           "\(currentTime) \(magnetizationVector.x) \(magnetizationVector.y) \(magnetizationVector.z) \(magnetizationNorm)"
         streamer.writeLine(line)
       }

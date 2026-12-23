@@ -64,7 +64,7 @@ public struct Matrix3: Codable, Sendable {
     self.row1 = SIMD3<Double>(yx ?? 0, yy ?? 0, yz ?? 0)
     self.row2 = SIMD3<Double>(zx ?? 0, zy ?? 0, zz ?? 0)
 
-    if let fillPattern = fill?.lowercased() {
+    if let fillPattern: String = fill?.lowercased() {
       switch fillPattern {
       case "zeros":
         setAll(0)
@@ -115,7 +115,7 @@ public struct Matrix3: Codable, Sendable {
 
   @inline(__always)
   private mutating func setAll(_ val: Double) {
-    let v = SIMD3<Double>(repeating: val)
+    let v: SIMD3<Double> = SIMD3<Double>(repeating: val)
     row0 = v
     row1 = v
     row2 = v
@@ -140,7 +140,7 @@ public struct Matrix3: Codable, Sendable {
   /// Computes the determinant of the 3x3 matrix using the triple scalar product.
   @inline(__always)
   public func Determinant() -> Double {
-    let c = Self.cross(row1, row2)
+    let c: SIMD3<Double> = Self.cross(row1, row2)
     return (row0 * c).sum()
   }
 
@@ -180,7 +180,7 @@ public struct Matrix3: Codable, Sendable {
   /// Computes the inverse of the 3x3 matrix.
   @inline(__always)
   public func Inverse() -> Matrix3 {
-    let det = self.Determinant()
+    let det: Double = self.Determinant()
     guard det != 0 else {
       print("Matrix is not invertible!")
       exit(-1)
@@ -190,18 +190,18 @@ public struct Matrix3: Codable, Sendable {
 
   /// Displays the matrix in a formatted string.
   public func Displayed(precision: Int = 2, alignment: String = "right", separator: String = " ") {
-    let formatString =
+    let formatString: String =
       "%"
       + (alignment == "right" ? "" : "-")
       + "\(precision + 3).\(precision)f"
 
-    let row1Str = String(
+    let row1Str: String = String(
       format: "[\(formatString)\(separator)\(formatString)\(separator)\(formatString)]",
       row0[0], row0[1], row0[2])
-    let row2Str = String(
+    let row2Str: String = String(
       format: "[\(formatString)\(separator)\(formatString)\(separator)\(formatString)]",
       row1[0], row1[1], row1[2])
-    let row3Str = String(
+    let row3Str: String = String(
       format: "[\(formatString)\(separator)\(formatString)\(separator)\(formatString)]",
       row2[0], row2[1], row2[2])
 
@@ -217,23 +217,23 @@ public struct Matrix3: Codable, Sendable {
   }
 
   public init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    let xx = try container.decode(Double.self, forKey: .xx)
-    let xy = try container.decode(Double.self, forKey: .xy)
-    let xz = try container.decode(Double.self, forKey: .xz)
-    let yx = try container.decode(Double.self, forKey: .yx)
-    let yy = try container.decode(Double.self, forKey: .yy)
-    let yz = try container.decode(Double.self, forKey: .yz)
-    let zx = try container.decode(Double.self, forKey: .zx)
-    let zy = try container.decode(Double.self, forKey: .zy)
-    let zz = try container.decode(Double.self, forKey: .zz)
+    let container: KeyedDecodingContainer<Matrix3.CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+    let xx: Double = try container.decode(Double.self, forKey: .xx)
+    let xy: Double = try container.decode(Double.self, forKey: .xy)
+    let xz: Double = try container.decode(Double.self, forKey: .xz)
+    let yx: Double = try container.decode(Double.self, forKey: .yx)
+    let yy: Double = try container.decode(Double.self, forKey: .yy)
+    let yz: Double = try container.decode(Double.self, forKey: .yz)
+    let zx: Double = try container.decode(Double.self, forKey: .zx)
+    let zy: Double = try container.decode(Double.self, forKey: .zy)
+    let zz: Double = try container.decode(Double.self, forKey: .zz)
     self.row0 = SIMD3<Double>(xx, xy, xz)
     self.row1 = SIMD3<Double>(yx, yy, yz)
     self.row2 = SIMD3<Double>(zx, zy, zz)
   }
 
   public func encode(to encoder: Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
+    var container: KeyedEncodingContainer<Matrix3.CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(row0[0], forKey: .xx)
     try container.encode(row0[1], forKey: .xy)
     try container.encode(row0[2], forKey: .xz)
@@ -273,9 +273,9 @@ public struct Matrix3: Codable, Sendable {
 
   /// Compute the product of two matrices using SIMD dot products.
   public static func * (a: Matrix3, b: Matrix3) -> Matrix3 {
-    let bCol0 = SIMD3(b.row0[0], b.row1[0], b.row2[0])
-    let bCol1 = SIMD3(b.row0[1], b.row1[1], b.row2[1])
-    let bCol2 = SIMD3(b.row0[2], b.row1[2], b.row2[2])
+    let bCol0: SIMD3<Double> = SIMD3(b.row0[0], b.row1[0], b.row2[0])
+    let bCol1: SIMD3<Double> = SIMD3(b.row0[1], b.row1[1], b.row2[1])
+    let bCol2: SIMD3<Double> = SIMD3(b.row0[2], b.row1[2], b.row2[2])
 
     return Matrix3(
       row0: SIMD3((a.row0 * bCol0).sum(), (a.row0 * bCol1).sum(), (a.row0 * bCol2).sum()),
@@ -287,14 +287,14 @@ public struct Matrix3: Codable, Sendable {
   /// Compute the product of a Matrix3 and Vector3 using SIMD dot products.
   @inline(__always)
   public static func * (a: Matrix3, b: Vector3) -> Vector3 {
-    let s = b.simd
+    let s: SIMD3<Double> = b.simd
     return Vector3((a.row0 * s).sum(), (a.row1 * s).sum(), (a.row2 * s).sum())
   }
 
   /// Compute the cross product between a vector and a matrix.
   @inline(__always)
   public static func × (b: Vector3, a: Matrix3) -> Matrix3 {
-    let v = b.simd
+    let v: SIMD3<Double> = b.simd
     return Matrix3(
       row0: Self.cross(v, a.row0), row1: Self.cross(v, a.row1), row2: Self.cross(v, a.row2))
   }
@@ -312,9 +312,9 @@ public struct Matrix3: Codable, Sendable {
       return Matrix3(fill: "identity")
     }
 
-    var result = Matrix3(fill: "identity")
-    var base = a
-    var exponent = b
+    var result: Matrix3 = Matrix3(fill: "identity")
+    var base: Matrix3 = a
+    var exponent: Int = b
 
     while exponent > 0 {
       if exponent % 2 == 1 {
@@ -335,8 +335,8 @@ public struct Matrix3: Codable, Sendable {
 
   /// Serializes the matrix into a JSON string.
   public func jsonify() throws -> String {
-    let data = try JSONEncoder().encode(self)
-    if let jsonString = String(data: data, encoding: .utf8) {
+    let data: Data = try JSONEncoder().encode(self)
+    if let jsonString: String = String(data: data, encoding: .utf8) {
       return jsonString
     } else {
       throw SpinswiftError.encodingError("Failed to encode JSON")

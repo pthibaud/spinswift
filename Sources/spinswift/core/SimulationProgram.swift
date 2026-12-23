@@ -78,17 +78,17 @@ public class SimulationProgram: Codable {
     let ΔT: Double = Initialize.ΔT
     let thermostat: Thermostat = Initialize.thermostat
 
-    let analysis = Analysis(I.h.atoms)
-    let streamer = try? FileStreamer(fileName: "Output_CurieTemp")
+    let analysis: Analysis = Analysis(I.h.atoms)
+    let streamer: FileStreamer? = try? FileStreamer(fileName: "Output_CurieTemp")
 
     while T < finalTemperature {
       let Fn: String = "CT_T_" + String(format: "%.0f", T)
       thermostat.T = T
       I.evolve(
         finalTime: finalTime, Δt: Δt, method: "dLLB_rk4", file: Fn, thermostat: thermostat)
-      let summary = analysis.getMagnetizationSummary()
+      let summary: (vector: Vector3, length: Double) = analysis.getMagnetizationSummary()
       let χ: Matrix3 = analysis.getSusceptibility()
-      let line =
+      let line: String =
         "\(T)\t\(summary.vector.x)\t\(summary.vector.y)\t\(summary.vector.z)\t\(summary.length)\t\(χ.xx)\t\(χ.yy)\t\(χ.zz)\t\(χ.xy)\t\(χ.yz)\t\(χ.zx)"
       streamer?.writeLine(line)
       T += ΔT
@@ -123,11 +123,11 @@ public class SimulationProgram: Codable {
       }
     }
 
-    let analysis = Analysis(I.h.atoms)
-    let analysisSl1 = Analysis(sl1)
-    let analysisSl2 = Analysis(sl2)
+    let analysis: Analysis = Analysis(I.h.atoms)
+    let analysisSl1: Analysis = Analysis(sl1)
+    let analysisSl2: Analysis = Analysis(sl2)
 
-    let streamer = try? FileStreamer(fileName: "AOS_FeGd_25pct")
+    let streamer: FileStreamer? = try? FileStreamer(fileName: "AOS_FeGd_25pct")
 
     while laser.CurrentTime < IP.finalTime * 1E-12 {
       laser.AdvanceTemperaturesGaussian(method: "euler", Δt: Δt * 1E-12)
@@ -143,7 +143,7 @@ public class SimulationProgram: Codable {
       let m1: Vector3 = analysisSl1.getMagnetization()
       let m2: Vector3 = analysisSl2.getMagnetization()
 
-      let line =
+      let line: String =
         "\(laser.CurrentTime)\t\(m1.z)\t\(m2.z)\t\(m.z)\t\(laser.ComputeInstantPower(time: laser.CurrentTime))\t\(laser.temperatures.Electron)\t\(laser.temperatures.Phonon)\t\(laser.temperatures.Spin)"
       streamer?.writeLine(line)
 

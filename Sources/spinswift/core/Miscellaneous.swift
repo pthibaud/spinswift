@@ -34,7 +34,7 @@ private let gaussLegendreW: [Double] = [
 func integrateGaussLegendre(
   function: (Double) -> Double, lowerBound: Double, upperBound: Double
 ) -> Double {
-  let n = gaussLegendreX.count
+  let n: Int = gaussLegendreX.count
   let scale: Double = (upperBound - lowerBound) / 2.0
   let mid: Double = (upperBound + lowerBound) / 2.0
 

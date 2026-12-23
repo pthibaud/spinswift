@@ -115,7 +115,7 @@ public class Atom: Codable {
     let transposeOfΣ: Matrix3 = Σ.Transpose()
     let Γ: Matrix3 = spin ⊗ spin
     let M: Matrix3 = ω ⊗ spin
-    let I = Atom.identityMatrix
+    let I: Matrix3 = Atom.identityMatrix
 
     var a1: Matrix3 = (traceOfΣ * M) - (transposeOfΣ * M)
     a1 += (M * transposeOfΣ) - (M.Trace() * transposeOfΣ)
@@ -163,7 +163,7 @@ public class Atom: Codable {
       let ω2: Double = ω ° ω
       let c: Double = 0.25 * Δt * Δt
       let c2: Double = 1.0 / (1.0 + c * ω2)
-      let cross = Δt * (ω × self.moments.spin)
+      let cross: Vector3 = Δt * (ω × self.moments.spin)
       let s1: Vector3 = c * ((2.0 * (ω ° self.moments.spin)) * ω - ω2 * self.moments.spin)
       self.moments.spin = c2 * (self.moments.spin + s1 + cross)
     case "llg_symplectic_full":
@@ -171,8 +171,8 @@ public class Atom: Codable {
       let Ω: Vector3 = (1.0 / n) * ω
       let ξ: Double = n * Δt
       let χ: Double = Ω ° self.moments.spin
-      let sinξ = sin(ξ)
-      let cosξ = cos(ξ)
+      let sinξ: Double = sin(ξ)
+      let cosξ: Double = cos(ξ)
       self.moments.spin =
         cosξ * self.moments.spin + sinξ * (Ω × self.moments.spin) + (χ * (1.0 - cosξ)) * Ω
     case "dllb_euler":

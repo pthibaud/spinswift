@@ -32,10 +32,10 @@ class Analysis: Codable {
   ///
   /// - Returns: The magnetization vector.
   internal func getMagnetization() -> Vector3 {
-    var m = Vector3()
+    var m: Vector3 = Vector3()
     var totalG: Double = 0
     for atom in atoms {
-      let g = atom.g
+      let g: Double = atom.g
       m += g * atom.moments.spin
       totalG += g
     }
@@ -50,7 +50,7 @@ class Analysis: Codable {
   internal func getMagnetizationLength() -> Double {
     var magnitudeSum: Double = 0
     var totalG: Double = 0
-    for atom in atoms {
+    for atom: Atom in atoms {
       magnitudeSum += atom.g * atom.moments.spin.norm()
       totalG += atom.g
     }
@@ -61,19 +61,19 @@ class Analysis: Codable {
   ///
   /// - Returns: The magnetization vector and its average length.
   internal func getMagnetizationSummary() -> (vector: Vector3, length: Double) {
-    var vectorSum = Vector3()
+    var vectorSum: Vector3 = Vector3()
     var magnitudeSum: Double = 0
     var totalG: Double = 0
 
-    for atom in atoms {
-      let g = atom.g
+    for atom: Atom in atoms {
+      let g: Double = atom.g
       vectorSum += g * atom.moments.spin
       magnitudeSum += g * atom.moments.spin.norm()
       totalG += g
     }
 
     guard totalG != 0 else { return (Vector3(), 0) }
-    let invG = 1.0 / totalG
+    let invG: Double = 1.0 / totalG
     return (invG * vectorSum, invG * magnitudeSum)
   }
 
@@ -93,9 +93,9 @@ class Analysis: Codable {
   /// - Parameter coefficient: The thermal scaling coefficient. Defaults to 2.0.
   /// - Returns: The spin temperature.
   internal func getTemperature(coefficient: Double = 2.0) -> Double {
-    let e = getInstantEnergy()
-    let t = getTorque()
-    let t2 = t ° t
+    let e: Double = getInstantEnergy()
+    let t: Vector3 = getTorque()
+    let t2: Double = t ° t
     return (t2 * ℏ.value) / (e * coefficient * k_B.value)
   }
 
@@ -105,11 +105,11 @@ class Analysis: Codable {
   ///
   /// - Returns: The average susceptibility matrix.
   internal func getSusceptibility() -> Matrix3 {
-    var χ = Matrix3()
+    var χ: Matrix3 = Matrix3()
     var n: Double = 0
-    for atom in atoms {
-      guard let sigma = atom.moments.sigma else { continue }
-      let A = atom.moments.spin ⊗ atom.moments.spin
+    for atom: Atom in atoms {
+      guard let sigma: Matrix3 = atom.moments.sigma else { continue }
+      let A: Matrix3 = atom.moments.spin ⊗ atom.moments.spin
       χ += sigma - A
       n += 1
     }
@@ -122,10 +122,10 @@ class Analysis: Codable {
   ///
   /// - Returns: The average cumulant matrix.
   internal func getCumulant() -> Matrix3 {
-    var Σ = Matrix3()
+    var Σ: Matrix3 = Matrix3()
     var n: Double = 0
-    for atom in atoms {
-      guard let sigma = atom.moments.sigma else { continue }
+    for atom: Atom in atoms {
+      guard let sigma: Matrix3 = atom.moments.sigma else { continue }
       Σ += sigma
       n += 1
     }
@@ -144,18 +144,18 @@ class Analysis: Codable {
     cumulant: Matrix3
   ) {
     var energy: Double = 0
-    var torque = Vector3()
-    var magnetizationVector = Vector3()
+    var torque: Vector3 = Vector3()
+    var magnetizationVector: Vector3 = Vector3()
     var magnitudeSum: Double = 0
     var totalG: Double = 0
-    var χ = Matrix3()
-    var Σ = Matrix3()
+    var χ: Matrix3 = Matrix3()
+    var Σ: Matrix3 = Matrix3()
     var n: Double = 0
 
-    for atom in atoms {
-      let ω = atom.ω
-      let spin = atom.moments.spin
-      let g = atom.g
+    for atom: Atom in atoms {
+      let ω: Vector3 = atom.ω
+      let spin: Vector3 = atom.moments.spin
+      let g: Double = atom.g
 
       energy += ω ° spin
       torque += ω × spin
@@ -164,8 +164,8 @@ class Analysis: Codable {
       magnitudeSum += g * spin.norm()
       totalG += g
 
-      guard let sigma = atom.moments.sigma else { continue }
-      let A = spin ⊗ spin
+      guard let sigma: Matrix3 = atom.moments.sigma else { continue }
+      let A: Matrix3 = spin ⊗ spin
       χ += sigma - A
       Σ += sigma
       n += 1
@@ -174,7 +174,7 @@ class Analysis: Codable {
     let magnetization: Vector3
     let magnetizationLength: Double
     if totalG != 0 {
-      let invG = 1.0 / totalG
+      let invG: Double = 1.0 / totalG
       magnetization = invG * magnetizationVector
       magnetizationLength = invG * magnitudeSum
     } else {
@@ -182,8 +182,8 @@ class Analysis: Codable {
       magnetizationLength = 0
     }
 
-    let susceptibility = n != 0 ? (1 / n) * χ : Matrix3()
-    let cumulant = n != 0 ? (1 / n) * Σ : Matrix3()
+    let susceptibility: Matrix3 = n != 0 ? (1 / n) * χ : Matrix3()
+    let cumulant: Matrix3 = n != 0 ? (1 / n) * Σ : Matrix3()
 
     return (
       energy: energy,

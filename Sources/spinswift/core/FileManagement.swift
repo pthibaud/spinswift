@@ -11,9 +11,9 @@ import Foundation
 /// - Version: 0.1
 
 internal func saveOnFile(data: String, fileName: String) {
-  let documentDirectory = try! FileManager.default.url(
+  let documentDirectory: URL = try! FileManager.default.url(
     for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-  let fileURL = documentDirectory.appendingPathComponent(fileName).appendingPathExtension("dat")
+  let fileURL: URL = documentDirectory.appendingPathComponent(fileName).appendingPathExtension("dat")
   print("Simulation saved in \(fileURL.path)")
   do {
     // Write to a file
@@ -44,7 +44,7 @@ internal class FileStreamer {
   }
 
   internal func writeLine(_ line: String) {
-    if let data = (line + "\n").data(using: .utf8) {
+    if let data: Data = (line + "\n").data(using: .utf8) {
       fileHandle.write(data)
     }
   }
