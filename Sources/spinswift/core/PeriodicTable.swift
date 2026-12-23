@@ -1,66 +1,23 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
 /// A class for managing periodic table data and atomic properties.
 ///
 /// This class enables looking up atomic numbers, symbols, names, and various physical properties
 /// such as atomic mass and different types of atomic radii (empirical, calculated, and van der Waals).
-///
-/// - Author: Pascal Thibaudeau
-/// - Date: 14/04/2023
-/// - Version: 0.1
+/// Radii are stored in picometers and unavailable entries return `-1`.
 class PeriodicTable {
   /// Shared singleton instance for efficient access.
   @MainActor static let shared = PeriodicTable()
 
-  /*
-
-      Enables *lookup* of atomic numbers/names/labels to get the atomic number.
-
-      Several quantities available to the atomic species are available
-      from <https://en.wikipedia.org/wiki/Atomic_radii_of_the_elements_(data_page)>.
-
-      The following values are accessible:
-
-      * atomic mass (in atomic units)
-      * empirical atomic radii (in Ang)
-      * calculated atomic radii (in Ang)
-      * van der Waals atomic radii (in Ang)
-
-      For certain species the above quantities are not available and a negative number is returned.
-
-      Examples
-      --------
-      >>> 79 == PeriodicTable().Z('Au')
-      True
-      >>> 79 == PeriodicTable().Z_int('Au')
-      True
-      >>> 'Au' == PeriodicTable().Z_short(79)
-      True
-      >>> 'Au' == PeriodicTable().Z_label(79)
-      True
-      >>> 'Au' == PeriodicTable().Z_label('Gold')
-      True
-      >>> 12.0107 == PeriodicTable().atomic_mass('C')
-      True
-      >>> 12.0107 == PeriodicTable().atomic_mass(6)
-      True
-      >>> 12.0107 == PeriodicTable().atomic_mass('Carbon')
-      True
-      >>> .67 == PeriodicTable().radius('Carbon')
-      True
-      >>> .67 == PeriodicTable().radius(6,'calc')
-      True
-      >>> .7  == PeriodicTable().radius(6,'empirical')
-      True
-      >>> 1.7 == PeriodicTable().radius(6,'vdw')
-      True
-
-  */
+  // Lookup tables below map element names, symbols, and atomic numbers to atomic
+  // numbers, symbols, masses (atomic units), and radii (picometers). Missing values
+  // are represented by -1.
   /// Mapping from element names/symbols/numbers to atomic numbers.
-  let Z_int: [AnyHashable: Int] = [
+  let atomicNumbers: [AnyHashable: Int] = [
     "Actinium": 89, "Ac": 89, "89": 89, 89: 89,
     "Aluminum": 13, "Al": 13, "13": 13, 13: 13,
     "Americium": 95, "Am": 95, "95": 95, 95: 95,
@@ -182,7 +139,7 @@ class PeriodicTable {
   ]
 
   /// Mapping from element names/numbers to atomic symbols.
-  let Z_short: [AnyHashable: String] = [
+  let atomicSymbols: [AnyHashable: String] = [
     "Actinium": "Ac", "Ac": "Ac", "89": "Ac", 89: "Ac",
     "Aluminum": "Al", "Al": "Al", "13": "Al", 13: "Al",
     "Americium": "Am", "Am": "Am", "95": "Am", 95: "Am",
@@ -304,7 +261,7 @@ class PeriodicTable {
   ]
 
   /// Mapping from atomic numbers to atomic masses (in atomic units).
-  let atomic_mass: [Int: Double] = [
+  let atomicMasses: [Int: Double] = [
     1: 1.00794,
     2: 4.002602,
     3: 6.941,
@@ -425,7 +382,7 @@ class PeriodicTable {
   ]
 
   /// Mapping from atomic numbers to empirical atomic radii (in picometers).
-  let radius_empirical: [Int: Int] = [
+  let empiricalRadii: [Int: Int] = [
     1: 25,
     2: -1,
     3: 145,
@@ -547,7 +504,7 @@ class PeriodicTable {
   ]
 
   /// Mapping from atomic numbers to calculated atomic radii (in picometers).
-  let radius_calc: [Int: Int] = [
+  let calculatedRadii: [Int: Int] = [
     1: 53,
     2: 31,
     3: 167,
@@ -669,7 +626,7 @@ class PeriodicTable {
   ]
 
   /// Mapping from atomic numbers to van der Waals atomic radii (in picometers).
-  let radius_vdw: [Int: Int] = [
+  let vanDerWaalsRadii: [Int: Int] = [
     1: 120,
     2: 140,
     3: 182,
@@ -793,43 +750,43 @@ class PeriodicTable {
   /// Returns the atomic number for a given element name or symbol.
   /// - Parameter key: The element name or symbol.
   /// - Returns: The atomic number, or -1 if not found.
-  func Z(_ key: String) -> Int {
-    return Z_int[key.capitalized] ?? -1
+  func atomicNumber(_ key: String) -> Int {
+    return atomicNumbers[key.capitalized] ?? -1
   }
 
-  /// Returns the atomic symbol for a given element name or atomic number.
-  /// - Parameter key: The element name or atomic number.
+  /// Returns the atomic symbol for a given element name, symbol, or atomic number.
+  /// - Parameter key: The element name, symbol, or atomic number.
   /// - Returns: The atomic symbol, or "Unknown" if not found.
-  func Z_label(_ key: AnyHashable) -> String {
+  func atomicSymbol(_ key: AnyHashable) -> String {
     if let keyString: String = key as? String {
-      return Z_short[String(keyString).capitalized] ?? "Unknown"
+      return atomicSymbols[String(keyString).capitalized] ?? "Unknown"
     } else {
-      return Z_short[key] ?? "Unknown"
+      return atomicSymbols[key] ?? "Unknown"
     }
   }
 
   /// Returns the atomic mass for a given element name or symbol.
   /// - Parameter key: The element name or symbol.
   /// - Returns: The atomic mass in atomic units, or -1.0 if not found.
-  func atomic_mass(_ key: String) -> Double {
-    return atomic_mass[Z(key)] ?? -1.0
+  func atomicMass(_ key: String) -> Double {
+    return atomicMasses[atomicNumber(key)] ?? -1.0
   }
 
   /// Returns the atomic radius for a given element and method.
   /// - Parameters:
   ///   - key: The element name or symbol.
-  ///   - method: The method to use for the radius ("Empirical", "Calc", or "Vdw"). Defaults to "Empirical".
+  ///   - method: The radius method: `"Empirical"`, `"Calc"`, or `"Vdw"` (case-insensitive). Defaults to `"Empirical"`.
   /// - Returns: The atomic radius in picometers, or -1 if not found.
-  func radius(_ key: String, method: String? = "Empirical") -> Int {
+  func atomicRadius(_ key: String, method: String? = "Empirical") -> Int {
     switch method?.capitalized ?? "Empirical" {
     case "Vdw":
-      return radius_vdw[Z(key)] ?? -1
+      return vanDerWaalsRadii[atomicNumber(key)] ?? -1
     case "Calc":
-      return radius_calc[Z(key)] ?? -1
+      return calculatedRadii[atomicNumber(key)] ?? -1
     case "Empirical":
-      return radius_empirical[Z(key)] ?? -1
+      return empiricalRadii[atomicNumber(key)] ?? -1
     default:
-      return radius_empirical[Z(key)] ?? -1
+      return empiricalRadii[atomicNumber(key)] ?? -1
     }
   }
 

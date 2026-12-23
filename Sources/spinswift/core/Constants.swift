@@ -1,23 +1,18 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
-/// A class for managing useful constants
-///
-/// - Author: Pascal Thibaudeau
-/// - Date: 14/04/2023
-/// - Update author: Mouad Fattouhi
-/// - Date: 30/09/2025
-/// - Version: 0.1
+// MARK: - Global Constants
 
 /// A very small number used for numerical stability.
 public let ε: Double = 1e-18
 
-/// The mathematical constant PI.
+/// The mathematical constant π.
 public let π: Double = Double.pi
 
-/// A structure representing a physical constant with its value, description, and units.
+/// A physical constant with its numerical value, description, and units.
 public struct PhysicalConstants: Codable, Sendable {
   /// The numerical value of the constant.
   public let value: Double
@@ -26,7 +21,7 @@ public struct PhysicalConstants: Codable, Sendable {
   /// The units of the constant.
   public let units: String
 
-  /// Initializes a new physical constant.
+  /// Creates a physical constant.
   /// - Parameters:
   ///   - value: The numerical value.
   ///   - description: A description of the constant.
@@ -51,7 +46,7 @@ public struct PhysicalConstants: Codable, Sendable {
 }
 
 /// The elementary charge (e ≈ 1.602 x 10^-19 C).
-public let elementary_charge: PhysicalConstants = PhysicalConstants(
+public let elementaryCharge: PhysicalConstants = PhysicalConstants(
   value: 1.602176634e-19, description: "The elementary charge", units: "[A s]")
 
 /// The Bohr Magneton (μ_B ≈ 0.0579 meV/T).
@@ -89,6 +84,6 @@ public let mRy: ConversionFactors = ConversionFactors(
 public let erg: ConversionFactors = ConversionFactors(
   value: 6.2415091 * 1e14, description: "erg", units: "[erg/meV]")
 
-/// Conversion factor for Joule.
-public let Joule: ConversionFactors = ConversionFactors(
-  value: 1e3 / elementary_charge.value, description: "Joule", units: "[J/meV]")
+/// Conversion factor for joule.
+public let joule: ConversionFactors = ConversionFactors(
+  value: 1e3 / elementaryCharge.value, description: "joule", units: "[J/meV]")

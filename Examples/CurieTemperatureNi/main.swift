@@ -45,10 +45,10 @@ func runSimulation(config: SimulationConfig) throws -> SimulationProgram {
   )
 
   // Generate supercell with Cartesian coordinates
-  let crystalStructure: [Atom] = GenerateCrystalStructure(
-    UCAtoms: unitCellAtoms,
+  let crystalStructure: [Atom] = generateCrystalStructure(
+    unitCellAtoms: unitCellAtoms,
     supercell: config.supercellSize,
-    LatticeConstant: latticeConstant,
+    latticeConstant: latticeConstant,
     initialParameters: initialParameters
   )
 
@@ -57,13 +57,13 @@ func runSimulation(config: SimulationConfig) throws -> SimulationProgram {
 
   // 3. Set up boundary conditions
   let boundaries: BoundaryConditions = BoundaryConditions(
-    BoxSize: latticeConstant
+    boxSize: latticeConstant
       * Vector3(
         Double(config.supercellSize.x),
         Double(config.supercellSize.y),
         Double(config.supercellSize.z)
       ),
-    PBC: "on"
+    pbc: "on"
   )
   // 4. Set up interactions
   let J_ij: Double = config.exchangeCoupling / ℏ.value
@@ -76,17 +76,17 @@ func runSimulation(config: SimulationConfig) throws -> SimulationProgram {
       boundaryConditions: boundaries
     )
   // 5. Set up integration
-  let integrator: Integrate = Integrate(interaction)
+  let integrator: Integrator = Integrator(interaction)
   // 6. Run simulation
   let simulation: SimulationProgram = SimulationProgram(integrator)
-  simulation.simulate(Program: "curie_temperature", IP: simulationInputs)
+  simulation.simulate(program: "curie_temperature", inputs: simulationInputs)
   return simulation
 }
 
 // Main execution
 
 let config: SimulationConfig = SimulationConfig(
-  method: "dLLB_Euler",
+  method: "dllb_euler",
   element: "Ni",
   exchangeCoupling: 17.2,
   temperatureRange: (initial: 0, step: 50, final: 50),

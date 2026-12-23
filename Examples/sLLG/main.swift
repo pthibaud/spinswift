@@ -47,13 +47,13 @@ logger.info(
 //logger.info("Atom 0 sigma : \(atoms[0].moments.sigma)")
 logger.info("Atom 0 ω  : \(atoms[0].ω.x),\(atoms[0].ω.y),\(atoms[0].ω.z)")
 
-let E: Integrate = Integrate(I)
+let E: Integrator = Integrator(I)
 
 E.evolve(
   finalTime: 2000,
   Δt: Δt,
-  method: "LLG_Euler",
-  file: "output",
+  method: "llg_euler",
+  fileName: "output",
   thermostat: Thermo)
 
 let plt: PythonObject = Python.import("matplotlib.pyplot")

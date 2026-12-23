@@ -1,108 +1,203 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License.
+// To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a
+// letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
-/// A class for managing interactions between the atoms
+/// Manages magnetic interactions between atoms.
 ///
-/// Interactions act between atoms.
-/// - Author: Pascal Thibaudeau
-/// - Date: 14/04/2023
-/// - Update author: Mouad Fattouhi
-/// - Updated: 01/09/2024
-/// - Version: 0.1
+/// Each interaction type can be configured through a field method (for example `zeemanField` or
+/// `exchangeField`). Call `update()` to recompute all atom effective fields (`Atom.ω`) from the
+/// currently configured interactions. Interaction configurations are Codable so that they can be
+/// stored alongside simulation state.
 public class Interaction: Codable {
 
+  /// The atoms participating in the interactions.
   public var atoms: [Atom]
 
+  /// Configuration of the Zeeman interaction.
   public struct Zeeman: Codable {
-    var computed: Bool = false
+    /// Whether the Zeeman interaction has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The Zeeman field axis.
     var axis: Vector3 = Vector3()
+    /// The Zeeman field magnitude.
     var value: Double = Double()
-  }
-  public struct SpinTransferTorque: Codable {
-    /// true or false if the spin transfer torque is computed
-    var computed: Bool = false
-    var polarization: Vector3 = Vector3()
-    var fieldLikeAmplitude: Double = Double()
-    var dampingLikeAmplitude: Double = Double()
-  }
-  public struct Exchange: Codable {
-    /// true or false if the exchange is computed
-    var computed: Bool = false
-    var typeI: Int = Int()
-    var typeJ: Int = Int()
-    var value: Double = Double()
-    var cutoffRadius: Double = Double()
-    var boundaryConditions: BoundaryConditions = BoundaryConditions()
-  }
-  /// Manages the Dzyaloshinskii-Moriya Interaction (DMI).
-  public struct DMI: Codable {
-    /// True if the DMI field is computed
-    var computed: Bool = false
-    var value: Double = Double()
-    var typeI: Int = Int()
-    var typeJ: Int = Int()
-    var cutoffRadius: Double = Double()
-    var boundaryConditions: BoundaryConditions = BoundaryConditions()
-  }
-  /// Manages the damping field.
-  public struct Damping: Codable {
-    /// True if the damping field is computed
-    var computed: Bool = false
-    var α: Double = Double()
-  }
-  /// Manages the uniaxial anisotropy field.
-  public struct Uniaxial: Codable {
-    /// True if the uniaxial anisotropy field is computed
-    var computed: Bool = false
-    var axis: Vector3 = Vector3()
-    var value: Double = Double()
-  }
-  /// Manages the uniform demagnetizing field.
-  public struct Demagnetizing: Codable {
-    /// True if the uniform demagnetizing field is computed
-    var computed: Bool = false
-    /// 3 values such that n[1]+n[2]+n[3]=1
-    var n: Vector3 = Vector3()
-  }
-  /// Manages the stochastic field (thermal field).
-  public struct Stochastic: Codable {
-    /// True if the stochastic (thermal) field is computed
-    var computed: Bool = false
-    var thermostat: Thermostat = Thermostat()
-    var Δt: Double = Double()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case axis
+      case value
+    }
   }
 
+  /// Configuration of the spin-transfer torque (STT) interaction.
+  public struct SpinTransferTorque: Codable {
+    /// Whether the spin-transfer torque has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The spin polarization direction.
+    var polarization: Vector3 = Vector3()
+    /// The field-like torque amplitude.
+    var fieldLikeAmplitude: Double = Double()
+    /// The damping-like torque amplitude.
+    var dampingLikeAmplitude: Double = Double()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case polarization
+      case fieldLikeAmplitude
+      case dampingLikeAmplitude
+    }
+  }
+
+  /// Configuration of the Heisenberg exchange interaction.
+  public struct Exchange: Codable {
+    /// Whether the exchange interaction has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The atom type identifier of the first exchange partner.
+    var typeI: Int = Int()
+    /// The atom type identifier of the second exchange partner.
+    var typeJ: Int = Int()
+    /// The exchange coupling strength.
+    var value: Double = Double()
+    /// The cutoff radius for exchange neighbors.
+    var cutoffRadius: Double = Double()
+    /// The boundary conditions used for neighbor distances.
+    var boundaryConditions: BoundaryConditions = BoundaryConditions()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case typeI
+      case typeJ
+      case value
+      case cutoffRadius
+      case boundaryConditions
+    }
+  }
+
+  /// Configuration of the Dzyaloshinskii-Moriya Interaction (DMI).
+  public struct DMI: Codable {
+    /// Whether the DMI field has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The DMI coupling strength.
+    var value: Double = Double()
+    /// The atom type identifier of the first DMI partner.
+    var typeI: Int = Int()
+    /// The atom type identifier of the second DMI partner.
+    var typeJ: Int = Int()
+    /// The cutoff radius for DMI neighbors.
+    var cutoffRadius: Double = Double()
+    /// The boundary conditions used for neighbor distances.
+    var boundaryConditions: BoundaryConditions = BoundaryConditions()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case value
+      case typeI
+      case typeJ
+      case cutoffRadius
+      case boundaryConditions
+    }
+  }
+
+  /// Configuration of the Gilbert damping field.
+  public struct Damping: Codable {
+    /// Whether the damping field has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The Gilbert damping parameter α.
+    var α: Double = Double()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case α
+    }
+  }
+
+  /// Configuration of the uniaxial anisotropy field.
+  public struct Uniaxial: Codable {
+    /// Whether the uniaxial anisotropy field has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The anisotropy axis.
+    var axis: Vector3 = Vector3()
+    /// The anisotropy strength.
+    var value: Double = Double()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case axis
+      case value
+    }
+  }
+
+  /// Configuration of the uniform demagnetizing field.
+  public struct Demagnetizing: Codable {
+    /// Whether the demagnetizing field has been configured and should be applied.
+    var isComputed: Bool = false
+    /// Demagnetizing factors whose components sum to 1.
+    var n: Vector3 = Vector3()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case n
+    }
+  }
+
+  /// Configuration of the stochastic (thermal) field.
+  public struct Stochastic: Codable {
+    /// Whether the stochastic field has been configured and should be applied.
+    var isComputed: Bool = false
+    /// The thermostat supplying temperature and damping parameters.
+    var thermostat: Thermostat = Thermostat()
+    /// The integration time step.
+    var Δt: Double = Double()
+
+    private enum CodingKeys: String, CodingKey {
+      case isComputed = "computed"
+      case thermostat
+      case Δt
+    }
+  }
+
+  /// Configuration of the Zeeman field.
   internal var zeemanConfig: Interaction.Zeeman = Zeeman()
-  internal var sttConfig: Interaction.SpinTransferTorque = SpinTransferTorque()
+  /// Configuration of the spin-transfer torque field.
+  internal var spinTransferTorqueConfig: Interaction.SpinTransferTorque = SpinTransferTorque()
+  /// Configuration of the exchange field.
   internal var exchangeConfig: Interaction.Exchange = Exchange()
+  /// Configuration of the DMI field.
   internal var dmiConfig: Interaction.DMI = DMI()
+  /// Configuration of the damping field.
   internal var dampingConfig: Interaction.Damping = Damping()
+  /// Configuration of the uniaxial anisotropy field.
   internal var uniaxialConfig: Interaction.Uniaxial = Uniaxial()
-  internal var demagConfig: Interaction.Demagnetizing = Demagnetizing()
+  /// Configuration of the demagnetizing field.
+  internal var demagnetizingConfig: Interaction.Demagnetizing = Demagnetizing()
+  /// Configuration of the stochastic field.
   internal var stochasticConfig: Interaction.Stochastic = Stochastic()
 
-  /// Caches for performance optimization
+  /// Caches neighbor indices for each atom to avoid recomputing pairwise distances.
   private var atomNeighbors: [[Int]] = []
+  /// Caches the static field contribution for each atom.
   private var staticFields: [Vector3] = []
+  /// Indicates that the neighbor list cache must be rebuilt.
   private var needsNeighborRebuild: Bool = true
+  /// Indicates that the static field cache must be updated.
   private var needsStaticFieldUpdate: Bool = true
 
   private enum CodingKeys: String, CodingKey {
-    case atoms, zeemanConfig, sttConfig, exchangeConfig, dmiConfig, dampingConfig, uniaxialConfig,
-      demagConfig, stochasticConfig
+    case atoms
+    case zeemanConfig
+    case spinTransferTorqueConfig = "sttConfig"
+    case exchangeConfig
+    case dmiConfig
+    case dampingConfig
+    case uniaxialConfig
+    case demagnetizingConfig = "demagConfig"
+    case stochasticConfig
   }
 
-  /// Initializes a new Interaction instance with the provided atoms.
-  ///
-  /// This initializer creates an interaction manager for a collection of atoms
-  /// and resets the angular frequency (ω) vector to zero for all atoms.
-  ///
-  /// - Parameters:
-  ///   - atoms: An array of atoms to manage interactions for. Defaults to an empty array.
-  ///
-  /// - Returns: A new Interaction instance.
+  /// Creates an interaction manager for the provided atoms and resets each atom's angular
+  /// frequency (`ω`) to zero.
+  /// - Parameter atoms: The atoms to manage interactions for. Defaults to an empty array.
   public init(_ atoms: [Atom] = []) {
     self.atoms = atoms
     for atom: Atom in atoms {
@@ -110,12 +205,14 @@ public class Interaction: Codable {
     }
   }
 
-  /// Calculates distance between two atoms considering PBC.
+  /// Calculates distance between two atoms considering pbc.
   /// - Returns: A tuple containing the distance vector and its squared magnitude.
-  private func pbcDistance(from posI: Vector3, to posJ: Vector3, bcs: BoundaryConditions) -> (vector: Vector3, distSq: Double) {
+  private func periodicDistance(
+    from posI: Vector3, to posJ: Vector3, boundaryConditions: BoundaryConditions
+  ) -> (vector: Vector3, distSq: Double) {
     var d: Vector3 = posJ - posI
-    if bcs.PBC.lowercased() == "on" {
-      let box: Vector3 = bcs.BoxSize
+    if boundaryConditions.pbc.lowercased() == "on" {
+      let box: Vector3 = boundaryConditions.boxSize
       d.x -= box.x * (d.x / box.x).rounded(.toNearestOrAwayFromZero)
       d.y -= box.y * (d.y / box.y).rounded(.toNearestOrAwayFromZero)
       d.z -= box.z * (d.z / box.z).rounded(.toNearestOrAwayFromZero)
@@ -123,14 +220,14 @@ public class Interaction: Codable {
     return (d, d ° d)
   }
 
-  /// Rebuilds neighbor lists for all atoms based on cutoff radii.
+  /// Rebuilds neighbor lists for all atoms using the active cutoff radii.
   public func rebuildNeighborLists() {
     let count: Int = atoms.count
     atomNeighbors = Array(repeating: [], count: count)
 
     var maxCutoff: Double = 0
-    if exchangeConfig.computed { maxCutoff = max(maxCutoff, exchangeConfig.cutoffRadius) }
-    if dmiConfig.computed { maxCutoff = max(maxCutoff, dmiConfig.cutoffRadius) }
+    if exchangeConfig.isComputed { maxCutoff = max(maxCutoff, exchangeConfig.cutoffRadius) }
+    if dmiConfig.isComputed { maxCutoff = max(maxCutoff, dmiConfig.cutoffRadius) }
 
     let cutoffSq: Double = maxCutoff * maxCutoff
     guard cutoffSq > 0 else {
@@ -138,12 +235,14 @@ public class Interaction: Codable {
       return
     }
 
-    let bcs: BoundaryConditions = exchangeConfig.computed ? exchangeConfig.boundaryConditions : dmiConfig.boundaryConditions
+    let activeBoundaryConditions: BoundaryConditions =
+      exchangeConfig.isComputed ? exchangeConfig.boundaryConditions : dmiConfig.boundaryConditions
 
     for i: Int in 0..<count {
       let posI: Vector3 = atoms[i].position
       for j: Int in (i + 1)..<count {
-        let (_, distSq) = pbcDistance(from: posI, to: atoms[j].position, bcs: bcs)
+        let (_, distSq) = periodicDistance(
+          from: posI, to: atoms[j].position, boundaryConditions: activeBoundaryConditions)
         if distSq <= cutoffSq {
           atomNeighbors[i].append(j)
           atomNeighbors[j].append(i)
@@ -159,7 +258,7 @@ public class Interaction: Codable {
     staticFields = Array(repeating: Vector3(), count: count)
 
     let gamma: Double = γ.value
-    let zComputed: Bool = zeemanConfig.computed
+    let zComputed: Bool = zeemanConfig.isComputed
     let zCoeff: Double = gamma * zeemanConfig.value
     let zAxis: Vector3 = zeemanConfig.axis
 
@@ -175,6 +274,8 @@ public class Interaction: Codable {
   }
 
   /// Applies Gilbert damping to the effective field acting on all atoms.
+  /// - Parameter value: The Gilbert damping parameter.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func dampingField(_ value: Double) -> Interaction {
     let coeff: Double = 1.0 / (1.0 + value * value)
@@ -183,24 +284,34 @@ public class Interaction: Codable {
       let ω: Vector3 = atom.ω
       atom.ω = coeff * (ω + (value * (spin × ω)))
     }
-    self.dampingConfig = Damping(computed: true, α: value)
+    self.dampingConfig = Damping(isComputed: true, α: value)
     return self
   }
 
   /// Adds the demagnetizing field contribution to the effective field.
+  /// - Parameter n: Demagnetizing factors whose components sum to 1.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func demagnetizingField(n: Vector3) -> Interaction {
-    assert(abs(n.x + n.y + n.z - 1.0) < 1e-9, "Demagnetizing: the sum of the coefficients should be 1")
+    assert(
+      abs(n.x + n.y + n.z - 1.0) < 1e-9, "Demagnetizing: the sum of the coefficients should be 1")
     // Apply demagnetizing field directly
     for atom: Atom in atoms {
       let spin: Vector3 = atom.moments.spin
       atom.ω = atom.ω - Vector3(x: n.x * spin.x, y: n.y * spin.y, z: n.z * spin.z)
     }
-    self.demagConfig = Demagnetizing(computed: true, n: n)
+    self.demagnetizingConfig = Demagnetizing(isComputed: true, n: n)
     return self
   }
 
   /// Adds the exchange field contribution to the effective field.
+  /// - Parameters:
+  ///   - typeI: The first atom type identifier.
+  ///   - typeJ: The second atom type identifier.
+  ///   - value: The exchange coupling strength.
+  ///   - cutoffRadius: The neighbor cutoff radius.
+  ///   - boundaryConditions: The boundary conditions used for distances.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func exchangeField(
     typeI: Int, typeJ: Int, value: Double, cutoffRadius: Double,
@@ -228,7 +339,8 @@ public class Interaction: Codable {
         let isJTypeJ: Bool = atomJ.type == typeJ
         guard (isITypeI && isJTypeJ) || (isITypeJ && isJTypeI) else { continue }
 
-        let (_, distSq) = pbcDistance(from: posI, to: atomJ.position, bcs: boundaryConditions)
+        let (_, distSq) = periodicDistance(
+          from: posI, to: atomJ.position, boundaryConditions: boundaryConditions)
         if distSq <= cutoffSq {
           let f2: Double = atomJ.g * muB
           let spinI: Vector3 = atomI.moments.spin
@@ -241,12 +353,19 @@ public class Interaction: Codable {
     }
 
     self.exchangeConfig = Interaction.Exchange(
-      computed: true, typeI: typeI, typeJ: typeJ, value: value, cutoffRadius: cutoffRadius,
+      isComputed: true, typeI: typeI, typeJ: typeJ, value: value, cutoffRadius: cutoffRadius,
       boundaryConditions: boundaryConditions)
     return self
   }
 
-  /// Adds the Dzyaloshinskii-Moriya Interaction (DMI) field contribution.
+  /// Adds the Dzyaloshinskii-Moriya interaction (DMI) field contribution.
+  /// - Parameters:
+  ///   - typeI: The first atom type identifier.
+  ///   - typeJ: The second atom type identifier.
+  ///   - value: The DMI coupling strength.
+  ///   - cutoffRadius: The neighbor cutoff radius.
+  ///   - boundaryConditions: The boundary conditions used for distances.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func dmiField(
     typeI: Int, typeJ: Int, value: Double, cutoffRadius: Double,
@@ -273,7 +392,8 @@ public class Interaction: Codable {
         let isJTypeJ: Bool = atomJ.type == typeJ
         guard (isITypeI && isJTypeJ) || (isITypeJ && isJTypeI) else { continue }
 
-        let (distVec, distSq) = pbcDistance(from: posI, to: atomJ.position, bcs: boundaryConditions)
+        let (distVec, distSq) = periodicDistance(
+          from: posI, to: atomJ.position, boundaryConditions: boundaryConditions)
         if distSq <= cutoffSq {
           let f2: Double = atomJ.g * muB
           let dist: Double = distSq.squareRoot()
@@ -281,21 +401,25 @@ public class Interaction: Codable {
           let spinJ: Vector3 = atomJ.moments.spin
 
           let sign: Double = isITypeI ? 1.0 : -1.0
-          let D_ij: Vector3 = (sign * value / dist) * distVec
+          let dmiVector: Vector3 = (sign * value / dist) * distVec
 
-          atomI.ω += ((gamma / f1) * (D_ij × spinJ))
-          atomJ.ω += ((gamma / f2) * (spinI × D_ij))
+          atomI.ω += ((gamma / f1) * (dmiVector × spinJ))
+          atomJ.ω += ((gamma / f2) * (spinI × dmiVector))
         }
       }
     }
 
     self.dmiConfig = Interaction.DMI(
-      computed: true, value: value, typeI: typeI, typeJ: typeJ, cutoffRadius: cutoffRadius,
+      isComputed: true, value: value, typeI: typeI, typeJ: typeJ, cutoffRadius: cutoffRadius,
       boundaryConditions: boundaryConditions)
     return self
   }
 
   /// Adds the uniaxial anisotropy field contribution to the effective field.
+  /// - Parameters:
+  ///   - axis: The anisotropy axis.
+  ///   - value: The anisotropy strength.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func uniaxialField(_ axis: Vector3, value: Double) -> Interaction {
     // Apply uniaxial anisotropy field directly
@@ -306,11 +430,15 @@ public class Interaction: Codable {
       let factor: Double = (coeff / atom.g) * (atom.moments.spin ° axis)
       atom.ω += factor * axis
     }
-    self.uniaxialConfig = Uniaxial(computed: true, axis: axis, value: value)
+    self.uniaxialConfig = Uniaxial(isComputed: true, axis: axis, value: value)
     return self
   }
 
   /// Adds the Zeeman field contribution to the effective field.
+  /// - Parameters:
+  ///   - axis: The Zeeman field axis.
+  ///   - value: The Zeeman field magnitude.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func zeemanField(_ axis: Vector3, value: Double) -> Interaction {
     // Apply Zeeman field directly to each atom's effective field ω
@@ -319,11 +447,16 @@ public class Interaction: Codable {
     for atom: Atom in atoms {
       atom.ω = atom.ω + contribution
     }
-    self.zeemanConfig = Zeeman(computed: true, axis: axis, value: value)
+    self.zeemanConfig = Zeeman(isComputed: true, axis: axis, value: value)
     return self
   }
 
-  /// Adds the spin transfer torque (STT) term to the effective field.
+  /// Adds the spin-transfer torque (STT) term to the effective field.
+  /// - Parameters:
+  ///   - polarization: The spin polarization direction.
+  ///   - fieldLikeAmplitude: The field-like torque amplitude.
+  ///   - dampingLikeAmplitude: The damping-like torque amplitude.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func spinTransferTorqueField(
     polarization: Vector3, fieldLikeAmplitude: Double, dampingLikeAmplitude: Double
@@ -334,16 +467,21 @@ public class Interaction: Codable {
       let torque: Vector3 = spin × polarization
       atom.ω += (fieldLikeAmplitude * torque) + (dampingLikeAmplitude * (spin × torque))
     }
-    self.sttConfig = SpinTransferTorque(
-      computed: true, polarization: polarization, fieldLikeAmplitude: fieldLikeAmplitude,
+    self.spinTransferTorqueConfig = SpinTransferTorque(
+      isComputed: true, polarization: polarization, fieldLikeAmplitude: fieldLikeAmplitude,
       dampingLikeAmplitude: dampingLikeAmplitude)
     return self
   }
 
+  /// Configures the stochastic thermal field.
+  /// - Parameters:
+  ///   - thermostat: The thermostat supplying temperature and damping parameters.
+  ///   - Δt: The integration time step.
+  /// - Returns: This interaction instance for chaining.
   @discardableResult
   public func stochasticField(thermostat: Thermostat, Δt: Double) -> Interaction {
     self.stochasticConfig = Stochastic(
-      computed: true, thermostat: thermostat, Δt: Δt)
+      isComputed: true, thermostat: thermostat, Δt: Δt)
     return self
   }
 
@@ -353,30 +491,38 @@ public class Interaction: Codable {
     let muB: Double = μ_B.value
     let spin: Vector3 = atom.moments.spin
 
-    if zeemanConfig.computed {
+    if zeemanConfig.isComputed {
       omega += ((gamma * zeemanConfig.value) * zeemanConfig.axis)
     }
 
-    if uniaxialConfig.computed {
+    if uniaxialConfig.isComputed {
       let coeff: Double = (gamma * uniaxialConfig.value) / muB
       let factor: Double = (coeff / atom.g) * (spin ° uniaxialConfig.axis)
       omega += factor * uniaxialConfig.axis
     }
 
-    if demagConfig.computed {
-      let n: Vector3 = demagConfig.n
+    if demagnetizingConfig.isComputed {
+      let n: Vector3 = demagnetizingConfig.n
       omega -= Vector3(x: n.x * spin.x, y: n.y * spin.y, z: n.z * spin.z)
     }
 
-    if sttConfig.computed {
-      let torque: Vector3 = spin × sttConfig.polarization
-      omega += (sttConfig.fieldLikeAmplitude * torque) + (sttConfig.dampingLikeAmplitude * (spin × torque))
+    if spinTransferTorqueConfig.isComputed {
+      let torque: Vector3 = spin × spinTransferTorqueConfig.polarization
+      omega +=
+        (spinTransferTorqueConfig.fieldLikeAmplitude * torque)
+        + (spinTransferTorqueConfig.dampingLikeAmplitude * (spin × torque))
     }
 
-    if stochasticConfig.computed {
-      let c: Double = (2.0 * π * stochasticConfig.thermostat.α * stochasticConfig.thermostat.computeThermalCoefficient() / (ℏ.value * stochasticConfig.Δt))
+    if stochasticConfig.isComputed {
+      let c: Double =
+        (2.0 * π * stochasticConfig.thermostat.α
+        * stochasticConfig.thermostat.computeThermalCoefficient() / (ℏ.value * stochasticConfig.Δt))
         .squareRoot()
-      omega += (c * Vector3(x: Double.random(in: -1...1), y: Double.random(in: -1...1), z: Double.random(in: -1...1)))
+      omega +=
+        (c
+          * Vector3(
+            x: Double.random(in: -1...1), y: Double.random(in: -1...1), z: Double.random(in: -1...1)
+          ))
     }
   }
 
@@ -393,19 +539,20 @@ public class Interaction: Codable {
     }
 
     // Step B (Pairwise)
-    if exchangeConfig.computed || dmiConfig.computed {
+    if exchangeConfig.isComputed || dmiConfig.isComputed {
       let gamma: Double = γ.value
       let muB: Double = μ_B.value
-      let bcs: BoundaryConditions = exchangeConfig.computed ? exchangeConfig.boundaryConditions : dmiConfig.boundaryConditions
-      
-      let typeI_E: Int = exchangeConfig.typeI
-      let typeJ_E: Int = exchangeConfig.typeJ
-      let rValue_E: Double = gamma * exchangeConfig.value
+      let activeBoundaryConditions: BoundaryConditions =
+        exchangeConfig.isComputed ? exchangeConfig.boundaryConditions : dmiConfig.boundaryConditions
+
+      let exchangeTypeI: Int = exchangeConfig.typeI
+      let exchangeTypeJ: Int = exchangeConfig.typeJ
+      let exchangePrefactor: Double = gamma * exchangeConfig.value
       let exchangeCutoffSq: Double = exchangeConfig.cutoffRadius * exchangeConfig.cutoffRadius
 
-      let typeI_D: Int = dmiConfig.typeI
-      let typeJ_D: Int = dmiConfig.typeJ
-      let val_D: Double = dmiConfig.value
+      let dmiTypeI: Int = dmiConfig.typeI
+      let dmiTypeJ: Int = dmiConfig.typeJ
+      let dmiValue: Double = dmiConfig.value
       let dmiCutoffSq: Double = dmiConfig.cutoffRadius * dmiConfig.cutoffRadius
 
       for i: Int in 0..<atoms.count {
@@ -415,28 +562,33 @@ public class Interaction: Codable {
         for j: Int in atomNeighbors[i] {
           guard j > i else { continue }
           let atomJ: Atom = atoms[j]
-          let (distVec, distSq) = pbcDistance(from: atomI.position, to: atomJ.position, bcs: bcs)
+          let (distVec, distSq) = periodicDistance(
+            from: atomI.position, to: atomJ.position, boundaryConditions: activeBoundaryConditions)
 
-          if exchangeConfig.computed && distSq <= exchangeCutoffSq {
-            if (atomI.type == typeI_E && atomJ.type == typeJ_E) || (atomI.type == typeJ_E && atomJ.type == typeI_E) {
+          if exchangeConfig.isComputed && distSq <= exchangeCutoffSq {
+            if (atomI.type == exchangeTypeI && atomJ.type == exchangeTypeJ)
+              || (atomI.type == exchangeTypeJ && atomJ.type == exchangeTypeI)
+            {
               let f2: Double = atomJ.g * muB
               let spinI: Vector3 = atomI.moments.spin
               let spinJ: Vector3 = atomJ.moments.spin
-              atomI.ω += ((rValue_E / f1) * spinJ)
-              atomJ.ω += ((rValue_E / f2) * spinI)
+              atomI.ω += ((exchangePrefactor / f1) * spinJ)
+              atomJ.ω += ((exchangePrefactor / f2) * spinI)
             }
           }
 
-          if dmiConfig.computed && distSq <= dmiCutoffSq {
-            if (atomI.type == typeI_D && atomJ.type == typeJ_D) || (atomI.type == typeJ_D && atomJ.type == typeI_D) {
+          if dmiConfig.isComputed && distSq <= dmiCutoffSq {
+            if (atomI.type == dmiTypeI && atomJ.type == dmiTypeJ)
+              || (atomI.type == dmiTypeJ && atomJ.type == dmiTypeI)
+            {
               let f2: Double = atomJ.g * muB
               let dist: Double = distSq.squareRoot()
               let spinI: Vector3 = atomI.moments.spin
               let spinJ: Vector3 = atomJ.moments.spin
-              let sign: Double = atomI.type == typeI_D ? 1.0 : -1.0
-              let D_ij: Vector3 = (sign * val_D / dist) * distVec
-              atomI.ω += ((gamma / f1) * (D_ij × spinJ))
-              atomJ.ω += ((gamma / f2) * (spinI × D_ij))
+              let sign: Double = atomI.type == dmiTypeI ? 1.0 : -1.0
+              let dmiVector: Vector3 = (sign * dmiValue / dist) * distVec
+              atomI.ω += ((gamma / f1) * (dmiVector × spinJ))
+              atomJ.ω += ((gamma / f2) * (spinI × dmiVector))
             }
           }
         }
@@ -444,7 +596,7 @@ public class Interaction: Codable {
     }
 
     // Step C (Damping)
-    if dampingConfig.computed {
+    if dampingConfig.isComputed {
       dampingField(dampingConfig.α)
     }
   }
@@ -459,6 +611,7 @@ public class Interaction: Codable {
   }
 
   /// Updates the effective field for a specific atom using cached neighbors and static fields.
+  /// - Parameter index: The index of the atom to update.
   public func update(index: Int) {
     if needsNeighborRebuild { rebuildNeighborLists() }
     if needsStaticFieldUpdate { updateStaticFields() }
@@ -467,45 +620,51 @@ public class Interaction: Codable {
     var omega: Vector3 = staticFields[index]
     applyLocalField(to: atom, omega: &omega)
 
-    if exchangeConfig.computed || dmiConfig.computed {
+    if exchangeConfig.isComputed || dmiConfig.isComputed {
       let gamma: Double = γ.value
       let muB: Double = μ_B.value
-      let bcs: BoundaryConditions = exchangeConfig.computed ? exchangeConfig.boundaryConditions : dmiConfig.boundaryConditions
-      
-      let typeI_E: Int = exchangeConfig.typeI
-      let typeJ_E: Int = exchangeConfig.typeJ
-      let rValue_E: Double = gamma * exchangeConfig.value
+      let activeBoundaryConditions: BoundaryConditions =
+        exchangeConfig.isComputed ? exchangeConfig.boundaryConditions : dmiConfig.boundaryConditions
+
+      let exchangeTypeI: Int = exchangeConfig.typeI
+      let exchangeTypeJ: Int = exchangeConfig.typeJ
+      let exchangePrefactor: Double = gamma * exchangeConfig.value
       let exchangeCutoffSq: Double = exchangeConfig.cutoffRadius * exchangeConfig.cutoffRadius
 
-      let typeI_D: Int = dmiConfig.typeI
-      let typeJ_D: Int = dmiConfig.typeJ
-      let val_D: Double = dmiConfig.value
+      let dmiTypeI: Int = dmiConfig.typeI
+      let dmiTypeJ: Int = dmiConfig.typeJ
+      let dmiValue: Double = dmiConfig.value
       let dmiCutoffSq: Double = dmiConfig.cutoffRadius * dmiConfig.cutoffRadius
 
       let f1: Double = atom.g * muB
-      
+
       for j: Int in atomNeighbors[index] {
         let atomJ: Atom = atoms[j]
-        let (distVec, distSq) = pbcDistance(from: atom.position, to: atomJ.position, bcs: bcs)
- 
-        if exchangeConfig.computed && distSq <= exchangeCutoffSq {
-          if (atom.type == typeI_E && atomJ.type == typeJ_E) || (atom.type == typeJ_E && atomJ.type == typeI_E) {
-            omega += ((rValue_E / f1) * atomJ.moments.spin)
+        let (distVec, distSq) = periodicDistance(
+          from: atom.position, to: atomJ.position, boundaryConditions: activeBoundaryConditions)
+
+        if exchangeConfig.isComputed && distSq <= exchangeCutoffSq {
+          if (atom.type == exchangeTypeI && atomJ.type == exchangeTypeJ)
+            || (atom.type == exchangeTypeJ && atomJ.type == exchangeTypeI)
+          {
+            omega += ((exchangePrefactor / f1) * atomJ.moments.spin)
           }
         }
- 
-        if dmiConfig.computed && distSq <= dmiCutoffSq {
-          if (atom.type == typeI_D && atomJ.type == typeJ_D) || (atom.type == typeJ_D && atomJ.type == typeI_D) {
+
+        if dmiConfig.isComputed && distSq <= dmiCutoffSq {
+          if (atom.type == dmiTypeI && atomJ.type == dmiTypeJ)
+            || (atom.type == dmiTypeJ && atomJ.type == dmiTypeI)
+          {
             let dist: Double = distSq.squareRoot()
-            let sign: Double = atom.type == typeI_D ? 1.0 : -1.0
-            let D_ij: Vector3 = (sign * val_D / dist) * distVec
-            omega += ((gamma / f1) * (D_ij × atomJ.moments.spin))
+            let sign: Double = atom.type == dmiTypeI ? 1.0 : -1.0
+            let dmiVector: Vector3 = (sign * dmiValue / dist) * distVec
+            omega += ((gamma / f1) * (dmiVector × atomJ.moments.spin))
           }
         }
       }
     }
 
-    if dampingConfig.computed {
+    if dampingConfig.isComputed {
       let alpha: Double = dampingConfig.α
       let coeff: Double = 1.0 / (1.0 + alpha * alpha)
       let spin: Vector3 = atom.moments.spin

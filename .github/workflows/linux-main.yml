@@ -11,6 +11,10 @@ jobs:
       - name: Install dependencies
         run: sudo apt install -y libgsl-dev
       - uses: actions/checkout@v5
+      - name: Check core style
+        run: |
+          swift format lint --strict --configuration .swift-format $(git ls-files 'Sources/spinswift/core/*.swift')
+          python3 scripts/check-core-style.py
       - name: Build
         run: swift build
       - name: Run tests

@@ -21,4 +21,4 @@ let cif: PythonObject = pym.CifParser("./SimpleTest/Ni.cif")
 print(cif.parse_structures(primitive:false)[0])
 print(cif.parse_structures(primitive:true)[0])
 
-print("Planck constant in SI = \(k_B.value / Joule.value)")
+print("Planck constant in SI = \(k_B.value / joule.value)")

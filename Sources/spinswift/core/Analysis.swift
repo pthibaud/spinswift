@@ -1,7 +1,7 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
-
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 /// Tools for analyzing a system of atoms.
 ///
 /// Computes physical properties of spin systems:
@@ -22,7 +22,7 @@ class Analysis: Codable {
   /// Sums the dot product of angular velocity and spin moment for all atoms.
   ///
   /// - Returns: The total energy.
-  internal func getInstantEnergy() -> Double {
+  internal func computeInstantEnergy() -> Double {
     atoms.reduce(0.0) { $0 + ($1.ω ° $1.moments.spin) }
   }
 
@@ -31,7 +31,7 @@ class Analysis: Codable {
   /// Averages the spin moments weighted by Lande factors.
   ///
   /// - Returns: The magnetization vector.
-  internal func getMagnetization() -> Vector3 {
+  internal func computeMagnetization() -> Vector3 {
     var m: Vector3 = Vector3()
     var totalG: Double = 0
     for atom in atoms {
@@ -47,7 +47,7 @@ class Analysis: Codable {
   /// Averages the spin moment lengths weighted by Lande factors.
   ///
   /// - Returns: The average magnetization length.
-  internal func getMagnetizationLength() -> Double {
+  internal func computeMagnetizationLength() -> Double {
     var magnitudeSum: Double = 0
     var totalG: Double = 0
     for atom: Atom in atoms {
@@ -60,7 +60,7 @@ class Analysis: Codable {
   /// Computes magnetization vector and magnitude in one pass.
   ///
   /// - Returns: The magnetization vector and its average length.
-  internal func getMagnetizationSummary() -> (vector: Vector3, length: Double) {
+  internal func computeMagnetizationSummary() -> (vector: Vector3, length: Double) {
     var vectorSum: Vector3 = Vector3()
     var magnitudeSum: Double = 0
     var totalG: Double = 0
@@ -82,7 +82,7 @@ class Analysis: Codable {
   /// Sums the cross product of angular velocity and spin for all atoms.
   ///
   /// - Returns: The total torque vector.
-  internal func getTorque() -> Vector3 {
+  internal func computeTorque() -> Vector3 {
     atoms.reduce(Vector3()) { $0 + ($1.ω × $1.moments.spin) }
   }
 
@@ -92,9 +92,9 @@ class Analysis: Codable {
   ///
   /// - Parameter coefficient: The thermal scaling coefficient. Defaults to 2.0.
   /// - Returns: The spin temperature.
-  internal func getTemperature(coefficient: Double = 2.0) -> Double {
-    let e: Double = getInstantEnergy()
-    let t: Vector3 = getTorque()
+  internal func computeTemperature(coefficient: Double = 2.0) -> Double {
+    let e: Double = computeInstantEnergy()
+    let t: Vector3 = computeTorque()
     let t2: Double = t ° t
     return (t2 * ℏ.value) / (e * coefficient * k_B.value)
   }
@@ -104,13 +104,13 @@ class Analysis: Codable {
   /// Derived from variance of spin moments: χ = <Σ_i - S_i ⊗ S_i> / N.
   ///
   /// - Returns: The average susceptibility matrix.
-  internal func getSusceptibility() -> Matrix3 {
+  internal func computeSusceptibility() -> Matrix3 {
     var χ: Matrix3 = Matrix3()
     var n: Double = 0
     for atom: Atom in atoms {
       guard let sigma: Matrix3 = atom.moments.sigma else { continue }
-      let A: Matrix3 = atom.moments.spin ⊗ atom.moments.spin
-      χ += sigma - A
+      let outerProduct: Matrix3 = atom.moments.spin ⊗ atom.moments.spin
+      χ += sigma - outerProduct
       n += 1
     }
     return n != 0 ? (1 / n) * χ : Matrix3()
@@ -121,7 +121,7 @@ class Analysis: Codable {
   /// Σ = <sigma_i> / N.
   ///
   /// - Returns: The average cumulant matrix.
-  internal func getCumulant() -> Matrix3 {
+  internal func computeCumulant() -> Matrix3 {
     var Σ: Matrix3 = Matrix3()
     var n: Double = 0
     for atom: Atom in atoms {
@@ -135,7 +135,7 @@ class Analysis: Codable {
   /// Computes all analysis values in one pass.
   ///
   /// - Returns: A tuple with energy, torque, magnetization, susceptibility, and cumulant.
-  internal func getFullAnalysis() -> (
+  internal func computeFullAnalysis() -> (
     energy: Double,
     torque: Vector3,
     magnetization: Vector3,
@@ -165,8 +165,8 @@ class Analysis: Codable {
       totalG += g
 
       guard let sigma: Matrix3 = atom.moments.sigma else { continue }
-      let A: Matrix3 = spin ⊗ spin
-      χ += sigma - A
+      let outerProduct: Matrix3 = spin ⊗ spin
+      χ += sigma - outerProduct
       Σ += sigma
       n += 1
     }

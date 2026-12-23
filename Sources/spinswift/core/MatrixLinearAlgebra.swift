@@ -1,55 +1,62 @@
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
-/// A struct representing a 3x3 matrix with value semantics.
-///
-/// This struct provides a comprehensive set of operations for 3x3 matrices, including
-/// arithmetic, linear algebra properties (trace, determinant, inverse), and specialized
-/// transformations used in spin dynamics simulations.
-///
-/// - Author: Mouad Fattouhi
-/// - Date: 26/07/2024
-/// - Version: 0.3 (SIMD3 Row-Based)
+/// Raises a matrix to an integer power.
 infix operator **
 
+/// A 3x3 matrix with value semantics.
+///
+/// Provides arithmetic, linear algebra operations, and spin-dynamics transformations.
 public struct Matrix3: Codable, Sendable {
   /// Internal SIMD3 row storage for hardware acceleration.
   private var row0: SIMD3<Double>
   private var row1: SIMD3<Double>
   private var row2: SIMD3<Double>
 
-  /// Backward-compatible computed properties for matrix components.
+  /// Accesses matrix component `xx`.
   @inline(__always) public var xx: Double {
     get { row0[0] }
     set { row0[0] = newValue }
   }
+  /// Accesses matrix component `xy`.
   @inline(__always) public var xy: Double {
     get { row0[1] }
     set { row0[1] = newValue }
   }
+  /// Accesses matrix component `xz`.
   @inline(__always) public var xz: Double {
     get { row0[2] }
     set { row0[2] = newValue }
   }
+  /// Accesses matrix component `yx`.
   @inline(__always) public var yx: Double {
     get { row1[0] }
     set { row1[0] = newValue }
   }
+  /// Accesses matrix component `yy`.
   @inline(__always) public var yy: Double {
     get { row1[1] }
     set { row1[1] = newValue }
   }
+  /// Accesses matrix component `yz`.
   @inline(__always) public var yz: Double {
     get { row1[2] }
     set { row1[2] = newValue }
   }
+  /// Accesses matrix component `zx`.
   @inline(__always) public var zx: Double {
     get { row2[0] }
     set { row2[0] = newValue }
   }
+  /// Accesses matrix component `zy`.
   @inline(__always) public var zy: Double {
     get { row2[1] }
     set { row2[1] = newValue }
   }
+  /// Accesses matrix component `zz`.
   @inline(__always) public var zz: Double {
     get { row2[2] }
     set { row2[2] = newValue }
@@ -133,20 +140,20 @@ public struct Matrix3: Codable, Sendable {
 
   /// Computes the trace of the matrix (sum of diagonal elements).
   @inline(__always)
-  public func Trace() -> Double {
+  public func trace() -> Double {
     return row0[0] + row1[1] + row2[2]
   }
 
   /// Computes the determinant of the 3x3 matrix using the triple scalar product.
   @inline(__always)
-  public func Determinant() -> Double {
+  public func determinant() -> Double {
     let c: SIMD3<Double> = Self.cross(row1, row2)
     return (row0 * c).sum()
   }
 
   /// Returns a new matrix containing only the diagonal elements of the current matrix.
   @inline(__always)
-  public func Diagonal() -> Matrix3 {
+  public func diagonal() -> Matrix3 {
     return Matrix3(
       row0: SIMD3(row0[0], 0, 0),
       row1: SIMD3(0, row1[1], 0),
@@ -156,7 +163,7 @@ public struct Matrix3: Codable, Sendable {
 
   /// Computes the transpose of a 3x3 matrix.
   @inline(__always)
-  public func Transpose() -> Matrix3 {
+  public func transpose() -> Matrix3 {
     return Matrix3(
       row0: SIMD3(row0[0], row1[0], row2[0]),
       row1: SIMD3(row0[1], row1[1], row2[1]),
@@ -166,30 +173,36 @@ public struct Matrix3: Codable, Sendable {
 
   /// Computes the cofactor matrix of a 3x3 matrix using SIMD cross products.
   @inline(__always)
-  public func Cofactor() -> Matrix3 {
+  public func cofactor() -> Matrix3 {
     return Matrix3(
       row0: Self.cross(row1, row2), row1: Self.cross(row2, row0), row2: Self.cross(row0, row1))
   }
 
   /// Computes the adjoint matrix of a 3x3 matrix.
   @inline(__always)
-  public func Adjoint() -> Matrix3 {
-    return self.Cofactor().Transpose()
+  public func adjoint() -> Matrix3 {
+    return self.cofactor().transpose()
   }
 
   /// Computes the inverse of the 3x3 matrix.
+  ///
+  /// - Note: Prints an error and exits the process when the determinant is zero.
   @inline(__always)
-  public func Inverse() -> Matrix3 {
-    let det: Double = self.Determinant()
+  public func inverse() -> Matrix3 {
+    let det: Double = self.determinant()
     guard det != 0 else {
       print("Matrix is not invertible!")
       exit(-1)
     }
-    return (1.0 / det) * self.Adjoint()
+    return (1.0 / det) * self.adjoint()
   }
 
-  /// Displays the matrix in a formatted string.
-  public func Displayed(precision: Int = 2, alignment: String = "right", separator: String = " ") {
+  /// Prints the matrix rows to standard output.
+  /// - Parameters:
+  ///   - precision: The number of digits after the decimal point.
+  ///   - alignment: `"right"` for right alignment, any other value for left alignment.
+  ///   - separator: The string placed between column values.
+  public func display(precision: Int = 2, alignment: String = "right", separator: String = " ") {
     let formatString: String =
       "%"
       + (alignment == "right" ? "" : "-")
@@ -216,8 +229,12 @@ public struct Matrix3: Codable, Sendable {
     case xx, xy, xz, yx, yy, yz, zx, zy, zz
   }
 
+  /// Creates a matrix by decoding its nine components.
+  /// - Parameter decoder: The decoder to read from.
+  /// - Throws: An error if any component cannot be decoded.
   public init(from decoder: Decoder) throws {
-    let container: KeyedDecodingContainer<Matrix3.CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+    let container: KeyedDecodingContainer<Matrix3.CodingKeys> = try decoder.container(
+      keyedBy: CodingKeys.self)
     let xx: Double = try container.decode(Double.self, forKey: .xx)
     let xy: Double = try container.decode(Double.self, forKey: .xy)
     let xz: Double = try container.decode(Double.self, forKey: .xz)
@@ -232,8 +249,12 @@ public struct Matrix3: Codable, Sendable {
     self.row2 = SIMD3<Double>(zx, zy, zz)
   }
 
+  /// Encodes the matrix as nine row-column components.
+  /// - Parameter encoder: The encoder to write to.
+  /// - Throws: An error if encoding fails.
   public func encode(to encoder: Encoder) throws {
-    var container: KeyedEncodingContainer<Matrix3.CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+    var container: KeyedEncodingContainer<Matrix3.CodingKeys> = encoder.container(
+      keyedBy: CodingKeys.self)
     try container.encode(row0[0], forKey: .xx)
     try container.encode(row0[1], forKey: .xy)
     try container.encode(row0[2], forKey: .xz)
@@ -247,16 +268,30 @@ public struct Matrix3: Codable, Sendable {
 
   // MARK: - Arithmetic Operators
 
+  /// Adds two matrices component-wise.
+  /// - Parameters:
+  ///   - a: The left-hand matrix.
+  ///   - b: The right-hand matrix.
+  /// - Returns: The component-wise sum.
   @inline(__always)
   public static func + (a: Matrix3, b: Matrix3) -> Matrix3 {
     return Matrix3(row0: a.row0 + b.row0, row1: a.row1 + b.row1, row2: a.row2 + b.row2)
   }
 
+  /// Subtracts two matrices component-wise.
+  /// - Parameters:
+  ///   - a: The left-hand matrix.
+  ///   - b: The right-hand matrix.
+  /// - Returns: The component-wise difference.
   @inline(__always)
   public static func - (a: Matrix3, b: Matrix3) -> Matrix3 {
     return Matrix3(row0: a.row0 - b.row0, row1: a.row1 - b.row1, row2: a.row2 - b.row2)
   }
 
+  /// Adds another matrix to this matrix in place.
+  /// - Parameters:
+  ///   - a: The matrix to update.
+  ///   - b: The matrix to add.
   @inline(__always)
   public static func += (a: inout Matrix3, b: Matrix3) {
     a.row0 += b.row0
@@ -264,6 +299,10 @@ public struct Matrix3: Codable, Sendable {
     a.row2 += b.row2
   }
 
+  /// Subtracts another matrix from this matrix in place.
+  /// - Parameters:
+  ///   - a: The matrix to update.
+  ///   - b: The matrix to subtract.
   @inline(__always)
   public static func -= (a: inout Matrix3, b: Matrix3) {
     a.row0 -= b.row0

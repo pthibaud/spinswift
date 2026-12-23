@@ -1,12 +1,15 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 import Logging
 import PythonKit
 
+/// Alias for a single magnetic atom.
 typealias Magnetization = Atom
 
+/// Alias for a stack (array) of atoms.
 typealias Stack = [Atom]
 
 /// A structure representing initial physical parameters for an atom.
@@ -48,17 +51,22 @@ public struct InitialParameters: Codable {
 /// A structure representing boundary conditions for a simulation box.
 public struct BoundaryConditions: Codable {
   /// The dimensions of the simulation box.
-  var BoxSize: Vector3
+  var boxSize: Vector3
   /// Periodic Boundary Conditions ("on" or "off").
-  var PBC: String
+  var pbc: String
 
   /// Initializes a new set of boundary conditions.
   /// - Parameters:
-  ///   - BoxSize: The size of the box.
-  ///   - PBC: The PBC status ("on" or "off").
-  public init(BoxSize: Vector3? = Vector3(), PBC: String? = String()) {
-    self.BoxSize = BoxSize!
-    self.PBC = PBC!
+  ///   - boxSize: The size of the box.
+  ///   - pbc: The pbc status ("on" or "off").
+  public init(boxSize: Vector3? = Vector3(), pbc: String? = String()) {
+    self.boxSize = boxSize!
+    self.pbc = pbc!
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case boxSize = "BoxSize"
+    case pbc = "PBC"
   }
 }
 
@@ -124,7 +132,7 @@ public class CIFReader {
   /// Reads a CIF file and returns the crystallographic data.
   /// - Parameter filePath: The absolute path to the CIF file.
   /// - Returns: A `CrystallographicData` object containing the extracted information.
-  /// - Throws: `CIFReader.Error` if the file is missing or `PythonKit` configuration fails.
+  /// - Throws: `CIFReader.Error.cifFileNotFound` if the file does not exist.
   public func read(filePath: String) throws -> CrystallographicData {
     // Configure the uv-managed Python environment and .venv site-packages.
     PythonEnvironment.configure()
@@ -186,23 +194,23 @@ public class CIFReader {
 
 /// Generates a crystal structure by replicating a unit cell into a supercell.
 /// - Parameters:
-///   - UCAtoms: The atoms in the unit cell.
+///   - unitCellAtoms: The atoms in the unit cell.
 ///   - supercell: A tuple specifying the number of unit cells in each direction (x, y, z).
-///   - LatticeConstant: The lattice constant for scaling.
+///   - latticeConstant: The lattice constant for scaling.
 ///   - initialParameters: The initial physical parameters for the new atoms.
 /// - Returns: An array of atoms forming the crystal structure.
-public func GenerateCrystalStructure(
-  UCAtoms: [Atom], supercell: (x: Int, y: Int, z: Int), LatticeConstant: Double,
+public func generateCrystalStructure(
+  unitCellAtoms: [Atom], supercell: (x: Int, y: Int, z: Int), latticeConstant: Double,
   initialParameters: InitialParameters
 ) -> [Atom] {
   var crystalStructure: [Atom] = []
-  let a: Double = LatticeConstant
+  let latticeSpacing: Double = latticeConstant
   for i: Int in 0..<supercell.x {
     for j: Int in 0..<supercell.y {
       for k: Int in 0..<supercell.z {
         let translationVector: Vector3 = Vector3(Double(i), Double(j), Double(k))
-        for atom: Atom in UCAtoms {
-          let newPosition: Vector3 = a * (atom.position + translationVector)
+        for atom: Atom in unitCellAtoms {
+          let newPosition: Vector3 = latticeSpacing * (atom.position + translationVector)
           let newAtom: Atom = Atom(position: newPosition)
 
           newAtom.name = initialParameters.name
@@ -222,26 +230,25 @@ public func GenerateCrystalStructure(
 /// - Parameters:
 ///   - structure: The base crystal structure.
 ///   - initialParameters: The parameters to apply to the substituted atoms.
-///   - Percentage: The percentage of atoms to substitute (0-100).
+///   - percentage: The percentage of atoms to substitute (0-100).
 /// - Returns: The modified crystal structure.
 public func substituteRandomAtoms(
-  structure: [Atom], initialParameters: InitialParameters, Percentage: Double
+  structure: [Atom], initialParameters: InitialParameters, percentage: Double
 ) -> [Atom] {
-  let Alloy: [Atom] = structure
-  let N: Double = Percentage / 100  // round it is better
-  let Atomstosubstitute: Double = N * Double(Alloy.count)
-  let RandomAtoms = Array(0...Alloy.count - 1).shuffled()
+  let alloy: [Atom] = structure
+  let fraction: Double = percentage / 100
+  let atomsToSubstitute: Double = fraction * Double(alloy.count)
+  let randomAtoms: [Int] = Array(0...alloy.count - 1).shuffled()
 
-  for i: Int in 0..<Int(Atomstosubstitute) {
-    let atomindex: Int = RandomAtoms[i]
-    //print(String(atomeindex))
-    Alloy[atomindex].name = initialParameters.name
-    Alloy[atomindex].type = initialParameters.type
-    Alloy[atomindex].moments = initialParameters.moments
-    Alloy[atomindex].g = initialParameters.g
+  for i: Int in 0..<Int(atomsToSubstitute) {
+    let atomIndex: Int = randomAtoms[i]
+    alloy[atomIndex].name = initialParameters.name
+    alloy[atomIndex].type = initialParameters.type
+    alloy[atomIndex].moments = initialParameters.moments
+    alloy[atomIndex].g = initialParameters.g
   }
 
-  return Alloy
+  return alloy
 }
 
 /// Substitutes specific atoms in a structure that match a periodic translation pattern.
@@ -255,13 +262,12 @@ public func substituteSpecificAtoms(
   structure: [Atom], initialParameters: InitialParameters, unitCellAtoms: [Atom],
   supercellSize: (Int, Int, Int)
 ) -> [Atom] {
-  // Create a deep copy of the original structure
-  let Alloy: [Atom] = structure
+  let alloy: [Atom] = structure
 
   // Identify the reference atom in the unit cell (e.g., the one at (0,0,0))
   guard let referenceAtom: Atom = unitCellAtoms.first else {
     print("Error: Unit cell is empty.")
-    return Alloy
+    return alloy
   }
 
   // Function to check if an atom is a translation of the reference atom
@@ -276,7 +282,7 @@ public func substituteSpecificAtoms(
   }
 
   // Perform substitution only on atoms that match the reference pattern
-  for atom: Atom in Alloy {
+  for atom: Atom in alloy {
     if isTranslation(of: referenceAtom, atom: atom, supercellSize: supercellSize) {
       atom.name = initialParameters.name
       atom.type = initialParameters.type
@@ -285,29 +291,31 @@ public func substituteSpecificAtoms(
     }
   }
 
-  return Alloy
+  return alloy
 }
 
 /// Calculates the distance between two atoms, optionally considering periodic boundary conditions.
 /// - Parameters:
-///   - BCs: The boundary conditions for the simulation.
+///   - boundaryConditions: The boundary conditions for the simulation.
 ///   - atom1: The first atom.
 ///   - atom2: The second atom.
-/// - Returns: The computed distance.
-public func ComputeDistance(BCs: BoundaryConditions, atom1: Atom, atom2: Atom) -> Double {
-  var A: Double = 0.0
-  let BoxSize: Vector3 = BCs.BoxSize
-  let PBC: String = BCs.PBC
-  switch PBC.lowercased() {
+/// - Returns: The distance between the two atoms.
+public func computeDistance(
+  boundaryConditions: BoundaryConditions, atom1: Atom, atom2: Atom
+) -> Double {
+  var result: Double = 0.0
+  let boxSize: Vector3 = boundaryConditions.boxSize
+  let pbc: String = boundaryConditions.pbc
+  switch pbc.lowercased() {
   case "off":
-    A = Distance(atom1.position, atom2.position)
+    result = distance(atom1.position, atom2.position)
   case "on":
-    var xij: Vector3 = atom1.position - atom2.position
-    xij.x -= BoxSize.x * (xij.x / BoxSize.x).rounded(.toNearestOrAwayFromZero)
-    xij.y -= BoxSize.y * (xij.y / BoxSize.y).rounded(.toNearestOrAwayFromZero)
-    xij.z -= BoxSize.z * (xij.z / BoxSize.z).rounded(.toNearestOrAwayFromZero)
-    A = xij.norm()
+    var delta: Vector3 = atom1.position - atom2.position
+    delta.x -= boxSize.x * (delta.x / boxSize.x).rounded(.toNearestOrAwayFromZero)
+    delta.y -= boxSize.y * (delta.y / boxSize.y).rounded(.toNearestOrAwayFromZero)
+    delta.z -= boxSize.z * (delta.z / boxSize.z).rounded(.toNearestOrAwayFromZero)
+    result = delta.norm()
   default: break
   }
-  return A
+  return result
 }

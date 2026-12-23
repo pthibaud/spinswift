@@ -1,6 +1,7 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
 /// A class representing a thermostat for atomic spin simulations.
@@ -9,11 +10,6 @@ import Foundation
 /// used in the dynamic Landau-Lifshitz-Bloch (dLLB) equation. It supports
 /// classical and quantum thermostat models.
 ///
-/// - Author: Pascal Thibaudeau
-/// - Date: 14/04/2023
-/// - Update author: Mouad Fattouhi
-/// - Updated: 11/09/2024
-/// - Version: 0.1
 public class Thermostat: Codable {
   /// The type of thermostat (e.g., "classical", "quantum2", "quantum4").
   public var type: String
@@ -29,7 +25,7 @@ public class Thermostat: Codable {
   public var vanHoveSingularityDOS: Double
   /// The current temperature in Kelvin.
   public var T: Double
-  /// The Gilbert damping parameter
+  /// The Gilbert damping parameter.
   public var α: Double
 
   // MARK: - Internal Caching
@@ -47,12 +43,12 @@ public class Thermostat: Codable {
   /// - Parameters:
   ///   - type: The type of thermostat.
   ///   - Tc: The critical temperature.
-  ///   - magnonEnergy: The magnon energy.
+  ///   - magnonEnergy: The magnon energy in meV.
   ///   - cellVolume: The atomic cell volume.
-  ///   - exchangeStiffnessTc: The exchange stiffness at Tc.
+  ///   - exchangeStiffnessTc: The exchange stiffness at `Tc`.
   ///   - vanHoveSingularityDOS: The van Hove singularity of the DOS.
-  ///   - T: The current temperature
-  ///   - α: The Gilbert damping parameter
+  ///   - T: The current temperature in kelvin.
+  ///   - α: The Gilbert damping parameter.
   public init(
     type: String = String(), Tc: Double? = Double(),
     magnonEnergy: Double? = Double(),
@@ -72,11 +68,11 @@ public class Thermostat: Codable {
     self.α = α
   }
 
-  /// Computes the thermal coefficient for a given temperature.
+  /// Computes the cached thermal coefficient at `T`.
   ///
-  /// The coefficient is used to scale thermal noise in spin dynamics simulations.
-  /// - Parameter T: The current temperature in Kelvin.
-  /// - Returns: The calculated thermal coefficient.
+  /// Supported `type` values are `"classical"`, `"quantum2"`, and `"quantum4"`; other values
+  /// return zero. The result is cached until `T` changes.
+  /// - Returns: The thermal coefficient used to scale thermal noise.
   internal func computeThermalCoefficient() -> Double {
     // Return cached value if temperature hasn't changed
     if let cachedT: Double = cachedT, let cachedValue: Double = cachedValue, cachedT == T {
@@ -101,13 +97,13 @@ public class Thermostat: Codable {
     return result
   }
 
-  /// Backend method for computing the Quantum Fluctuation-Dissipation Relation (QFDR).
+  /// Computes the Quantum Fluctuation-Dissipation Relation (QFDR) integral.
   ///
-  /// This method performs numerical integration of the density of states (DOS) weighted by the Bose-Einstein distribution.
+  /// Integrates `integrand` over [-1, 1] with Gauss-Legendre quadrature and scales the result,
+  /// or returns `k_B * T` when `T >= Tc`.
   /// - Parameters:
   ///   - integrand: The function to integrate.
-  ///   - scalingFactor: A scaling factor applied to the result of the integration.
-  ///   - T: The current temperature in Kelvin.
+  ///   - scalingFactor: The factor applied to the integrated result.
   /// - Returns: The computed QFDR coefficient.
   internal func computeQFDRBackend(integrand: (Double) -> Double, scalingFactor: Double)
     -> Double
@@ -116,7 +112,7 @@ public class Thermostat: Codable {
     if T >= Tc {
       coef = k_B.value * T
     } else {
-      // Integrate from -1 to 1 using Gauss-Legendre
+      // Integrator from -1 to 1 using Gauss-Legendre
       let integral: Double = integrateGaussLegendre(
         function: integrand, lowerBound: -1, upperBound: 1)
       coef = scalingFactor * integral

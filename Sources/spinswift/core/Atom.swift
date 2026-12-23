@@ -1,7 +1,7 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
-
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
 /// A class representing an atom with magnetic properties and spin dynamics.
@@ -10,13 +10,8 @@ import Foundation
 /// Landé factor, and spin moments. It provides methods for calculating the time evolution
 /// of these moments using various integration schemes.
 ///
-/// - Author: Pascal Thibaudeau
-/// - Date: 14/04/2023
-/// - Update author: Mouad Fattouhi
-/// - Updated: 11/09/2024
-/// - Version: 0.1
 public class Atom: Codable {
-  /// Pre-allocated identity matrix for rhs() computations.
+  /// Pre-allocated identity matrix for rightHandSide() computations.
   private static let identityMatrix = Matrix3(fill: "identity")
 
   /// The name of the atomic species (e.g., "Fe", "Ni").
@@ -90,66 +85,54 @@ public class Atom: Codable {
     self.moments = moments
   }
 
-  /// Computes the right-hand side (RHS) of the differential equations for the atomic spin moments.
+  /// Computes the right-hand side of the coupled first- and second-moment dynamics.
   ///
-  /// This function calculates the RHS of the coupled differential equations that describe the dynamics of the atomic spin first and second order cumulants. It uses the provided moments, temperature, damping factor, and thermostat type to compute the RHS.
+  /// The temperature and damping parameter are read from `thermostat`.
   ///
   /// - Parameters:
-  ///   - moments: The current moments of the atomic spin, including the spin vector and the sigma matrix.
-  ///   - T: The temperature in Kelvin.
-  ///   - α: The damping factor.
-  ///   - thermostat: The type of thermostat used ("classical", "quantum2", or "quantum4"). Default is classical
-  ///
-  /// - Returns: A `Moments` object containing the computed RHS for the spin and sigma matrix.
-  internal func rhs(
+  ///   - moments: The current first and second spin moments.
+  ///   - thermostat: The thermostat providing temperature, damping, and thermal coefficient.
+  /// - Returns: The time derivatives of the spin vector and second-moment matrix.
+  internal func rightHandSide(
     moments: Moments, thermostat: Thermostat
   ) -> Moments {
     let α: Double = thermostat.α
     let c: Double = 1 / (1 + (α * α))
     let n: Double = g * μ_B.value
-    let D: Double =
+    let diffusion: Double =
       γ.value * (α / n) * thermostat.computeThermalCoefficient()
     let spin: Vector3 = moments.spin
     let Σ: Matrix3 = moments.sigma!
-    let traceOfΣ: Double = Σ.Trace()
-    let transposeOfΣ: Matrix3 = Σ.Transpose()
+    let traceOfΣ: Double = Σ.trace()
+    let transposeOfΣ: Matrix3 = Σ.transpose()
     let Γ: Matrix3 = spin ⊗ spin
-    let M: Matrix3 = ω ⊗ spin
-    let I: Matrix3 = Atom.identityMatrix
+    let fieldSpinOuter: Matrix3 = ω ⊗ spin
+    let identity: Matrix3 = Atom.identityMatrix
 
-    var a1: Matrix3 = (traceOfΣ * M) - (transposeOfΣ * M)
-    a1 += (M * transposeOfΣ) - (M.Trace() * transposeOfΣ)
-    a1 += (M - M.Transpose()) * transposeOfΣ
-    a1 -= 2 * ((Γ.Trace() * M) - (Γ.Transpose() * M))
+    var a1: Matrix3 = (traceOfΣ * fieldSpinOuter) - (transposeOfΣ * fieldSpinOuter)
+    a1 += (fieldSpinOuter * transposeOfΣ) - (fieldSpinOuter.trace() * transposeOfΣ)
+    a1 += (fieldSpinOuter - fieldSpinOuter.transpose()) * transposeOfΣ
+    a1 -= 2 * ((Γ.trace() * fieldSpinOuter) - (Γ.transpose() * fieldSpinOuter))
     let m1: Matrix3 = (ω × transposeOfΣ) + (α * a1)
-    let m2: Matrix3 = (2 * traceOfΣ * I) - (3 * (Σ + transposeOfΣ))
+    let m2: Matrix3 = (2 * traceOfΣ * identity) - (3 * (Σ + transposeOfΣ))
 
     var rhsdLLB: Moments = Atom.Moments()
     rhsdLLB.spin =
-      c * ((ω × spin) + ((α * traceOfΣ * ω) - (α * transposeOfΣ * ω)) - (2 * D * c * spin))
-    rhsdLLB.sigma = c * (m1 + (D * c * m2) + m1.Transpose())
+      c * ((ω × spin) + ((α * traceOfΣ * ω) - (α * transposeOfΣ * ω)) - (2 * diffusion * c * spin))
+    rhsdLLB.sigma = c * (m1 + (diffusion * c * m2) + m1.transpose())
 
     return rhsdLLB
   }
 
-  /// Advances the atomic moments for a single time step using the requested numerical integration scheme.
+  /// Advances the atomic moments by one step using the requested integration scheme.
   ///
-  /// This function updates the `moments` property of the `Atom` instance by integrating the
-  /// LLG (Landau-Lifshitz-Gilbert) equation or the dLLB (dynamic Landau-Lifshitz-Bloch) equations.
-  ///
+  /// Supported method names are `"llg_euler"`, `"llg_symplectic"`, `"llg_symplectic_full"`,
+  /// `"dllb_euler"`, and `"dllb_rk4"`. Method matching is case-insensitive; unknown names leave
+  /// `moments` unchanged.
   /// - Parameters:
-  ///   - method: The integration scheme. Supported methods:
-  ///     "llg_euler" (explicit Euler),
-  ///     "llg_symplectic" (second-order symplectic splitting),
-  ///     "llg_symplecticf" (closed-form single spin rotation),
-  ///     "dllb_euler" (explicit Euler for dLLB),
-  ///     "dllb_rk4" (4th-order Runge-Kutta).
-  ///   - Δt: The time step to advance the simulation.
-  ///   - T: The temperature in Kelvin. Defaults to `0.0`.
-  ///   - α: The damping factor. Defaults to `0.0`.
-  ///   - thermostat: The type of thermostat used. Defaults to a classical thermostat.
-  ///
-  /// - Returns: None. The `moments` property is updated in-place.
+  ///   - method: The integration scheme name.
+  ///   - Δt: The time step.
+  ///   - thermostat: The thermostat supplying temperature, damping, and thermal noise.
   internal func advanceMoments(
     method: String,
     Δt: Double,
@@ -158,7 +141,7 @@ public class Atom: Codable {
     switch method.lowercased() {
     case "llg_euler":
       self.moments.spin += Δt * (ω × self.moments.spin)
-      self.moments.spin.normalized()
+      self.moments.spin.normalize()
     case "llg_symplectic":
       let ω2: Double = ω ° ω
       let c: Double = 0.25 * Δt * Δt
@@ -177,16 +160,16 @@ public class Atom: Codable {
         cosξ * self.moments.spin + sinξ * (Ω × self.moments.spin) + (χ * (1.0 - cosξ)) * Ω
     case "dllb_euler":
       self.moments +=
-        Δt * rhs(moments: self.moments, thermostat: thermostat)
+        Δt * rightHandSide(moments: self.moments, thermostat: thermostat)
     case "dllb_rk4":
-      let k1: Atom.Moments = rhs(moments: self.moments, thermostat: thermostat)
-      let k2: Atom.Moments = rhs(
+      let k1: Atom.Moments = rightHandSide(moments: self.moments, thermostat: thermostat)
+      let k2: Atom.Moments = rightHandSide(
         moments: self.moments + 0.5 * Δt * k1, thermostat: thermostat
       )
-      let k3: Atom.Moments = rhs(
+      let k3: Atom.Moments = rightHandSide(
         moments: self.moments + 0.5 * Δt * k2, thermostat: thermostat
       )
-      let k4: Atom.Moments = rhs(
+      let k4: Atom.Moments = rightHandSide(
         moments: self.moments + Δt * k3, thermostat: thermostat)
       self.moments += (Δt / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
     default: break

@@ -1,6 +1,11 @@
-/// Pre-computed Gauss-Legendre abscissas (x) and weights (w)
-/// from https://pomax.github.io/bezierinfo/legendre-gauss.html#n32
-/// Note: The number of points is determined by gaussLegendreX.count
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
+/// Gauss-Legendre abscissas for a 32-point quadrature rule.
+///
+/// Values are taken from https://pomax.github.io/bezierinfo/legendre-gauss.html#n32.
+/// The number of points is determined by `gaussLegendreX.count`.
 private let gaussLegendreX: [Double] = [
   -0.0483076656877383, 0.0483076656877383, -0.1444719615827965, 0.1444719615827965,
   -0.2392873622521371, 0.2392873622521371, -0.3318686022821277, 0.3318686022821277,
@@ -23,7 +28,7 @@ private let gaussLegendreW: [Double] = [
   0.0162743947309057, 0.0162743947309057, 0.0070186100094701, 0.0070186100094701,
 ]
 
-/// Integrates a function using the Gauss-Legendre method
+/// Integrates a function using the 32-point Gauss-Legendre rule.
 ///
 /// - Parameters:
 ///   - function: The function to integrate. It should take a Double and return a Double
@@ -40,8 +45,8 @@ func integrateGaussLegendre(
 
   var integral: Double = 0.0
   for i: Int in 0..<n {
-    let x_i: Double = scale * gaussLegendreX[i] + mid
-    integral += gaussLegendreW[i] * function(x_i)
+    let samplePoint: Double = scale * gaussLegendreX[i] + mid
+    integral += gaussLegendreW[i] * function(samplePoint)
   }
 
   return scale * integral

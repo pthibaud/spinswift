@@ -1,3 +1,7 @@
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 import Logging
 import PythonKit
@@ -29,9 +33,11 @@ public enum PythonEnvironment {
 
   // MARK: - Types
 
-  /// Holds the library path and system path for Python.
+  /// Holds the Python library path and `sys.path` entries for a uv-managed interpreter.
   struct Env {
+    /// The path to the Python shared library used by `PythonKit`.
     let libraryPath: String
+    /// The `sys.path` entries reported by the interpreter.
     let sysPath: [String]
   }
 
@@ -70,7 +76,8 @@ public enum PythonEnvironment {
     var versionOnlyFallback: URL?
 
     for _ in 0..<maxDepth {
-      let hasVersion: Bool = fm.fileExists(atPath: current.appendingPathComponent(".python-version").path)
+      let hasVersion: Bool = fm.fileExists(
+        atPath: current.appendingPathComponent(".python-version").path)
       let hasVenv: Bool = fm.fileExists(atPath: current.appendingPathComponent(".venv").path)
 
       if hasVersion && hasVenv { return current }
@@ -84,9 +91,9 @@ public enum PythonEnvironment {
 
   /// Reads the `.python-version` file at the project root.
   private static func readPythonVersion(at root: URL) -> String? {
-    let file: URL = root.appendingPathComponent(".python-version")
-    guard let raw: String = try? String(contentsOf: file, encoding: .utf8) else {
-      logger.error("Could not read .python-version at \(file.path)")
+    let versionFile: URL = root.appendingPathComponent(".python-version")
+    guard let raw: String = try? String(contentsOf: versionFile, encoding: .utf8) else {
+      logger.error("Could not read .python-version at \(versionFile.path)")
       return nil
     }
     return raw.trimmingCharacters(in: .whitespacesAndNewlines)

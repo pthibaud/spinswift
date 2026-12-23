@@ -7,8 +7,8 @@ import Testing
 
 @Suite("Spinswift Tests") struct spinswiftTests {
   @Test func testPeriodicTable() throws {
-    #expect(PeriodicTable().radius("Oxygen", method: "calc") == 48)
-    #expect(PeriodicTable().Z_label("Iron") == "Fe")
+    #expect(PeriodicTable().atomicRadius("Oxygen", method: "calc") == 48)
+    #expect(PeriodicTable().atomicSymbol("Iron") == "Fe")
   }
   @Test func testGSL() throws {
     // Test Bessel functions
@@ -58,27 +58,27 @@ import Testing
     #expect(identityMatrix == Matrix3(1, 0, 0, 0, 1, 0, 0, 0, 1))
 
     // Test Trace
-    #expect(testMatrix.Trace() == 4)
-    #expect(identityMatrix.Trace() == 3)
+    #expect(testMatrix.trace() == 4)
+    #expect(identityMatrix.trace() == 3)
 
     // Test Determinant
-    #expect(testMatrix.Determinant() == 171)
-    #expect(Matrix3(fill: "antisym").Determinant() == 0)
+    #expect(testMatrix.determinant() == 171)
+    #expect(Matrix3(fill: "antisym").determinant() == 0)
 
     // Test Diagonal
-    #expect(testMatrix.Diagonal() == Matrix3(3, 0, 0, 0, 1, 0, 0, 0, 0))
+    #expect(testMatrix.diagonal() == Matrix3(3, 0, 0, 0, 1, 0, 0, 0, 0))
 
     // Test Transpose
-    #expect(testMatrix.Transpose() == Matrix3(3, 3, 9, 4, 1, 0, 5, 6, 0))
+    #expect(testMatrix.transpose() == Matrix3(3, 3, 9, 4, 1, 0, 5, 6, 0))
 
     // Test Cofactor
-    #expect(testMatrix.Cofactor() == Matrix3(0, 54, -9, 0, -45, 36, 19, -3, -9))
+    #expect(testMatrix.cofactor() == Matrix3(0, 54, -9, 0, -45, 36, 19, -3, -9))
 
     // Test Adjoint
-    #expect(testMatrix.Adjoint() == Matrix3(0, 0, 19, 54, -45, -3, -9, 36, -9))
+    #expect(testMatrix.adjoint() == Matrix3(0, 0, 19, 54, -45, -3, -9, 36, -9))
 
     // Test Inverse
-    let inv: Matrix3 = testMatrix.Inverse()
+    let inv: Matrix3 = testMatrix.inverse()
     // Need to use #expect with accuracy for floating point comparisons
     #expect(abs(inv.xx - 0.0) < 1e-9)
     #expect(abs(inv.xy - 0.0) < 1e-9)
@@ -139,7 +139,7 @@ import Testing
     // Test Normalization
     var v = Vector3(3, 4, 0)
     #expect(abs(v.norm() - 5.0) < 1e-9)
-    v.normalized()
+    v.normalize()
     #expect(abs(v.norm() - 1.0) < 1e-9)
     #expect(abs(v.x - 0.6) < 1e-9)
 
@@ -422,7 +422,7 @@ import Testing
 
     let exAtoms: [Atom] = [atomEx1, atomEx2]
     let exInteraction: Interaction = Interaction(exAtoms)
-    let bcs: BoundaryConditions = BoundaryConditions(BoxSize: Vector3(10, 10, 10), PBC: "off")
+    let bcs: BoundaryConditions = BoundaryConditions(boxSize: Vector3(10, 10, 10), pbc: "off")
     _ = exInteraction.exchangeField(
       typeI: 1, typeJ: 1, value: 0.5, cutoffRadius: 0.25, boundaryConditions: bcs)
 
@@ -490,7 +490,7 @@ import Testing
 
     let dmiAtoms: [Atom] = [atomDmi1, atomDmi2]
     let dmiInteraction: Interaction = Interaction(dmiAtoms)
-    let dmiBcs: BoundaryConditions = BoundaryConditions(BoxSize: Vector3(10, 10, 10), PBC: "off")
+    let dmiBcs: BoundaryConditions = BoundaryConditions(boxSize: Vector3(10, 10, 10), pbc: "off")
     _ = dmiInteraction.dmiField(
       typeI: 1, typeJ: 1, value: 0.1, cutoffRadius: 0.25, boundaryConditions: dmiBcs)
 
@@ -523,7 +523,7 @@ import Testing
     ]
 
     for (index, T) in testTemperatures.enumerated() {
-      let result: Double = laser.computeCp(T: T, TDebye: 475)
+      let result: Double = laser.computeDebyeHeatCapacity(temperature: T, debyeTemperature: 475)
 
       // Check that the result is close to the expected value
       #expect(abs(result - expectedResults[index]) < tolerance)
@@ -554,127 +554,127 @@ import Testing
 
     let analysis: Analysis = Analysis(atoms)
 
-    // Test getInstantEnergy: sum of ω · spin for each atom
+    // Test computeInstantEnergy: sum of ω · spin for each atom
     // atom0: (0,0,1)·(1,0,0) = 0
     // atom1: (0,0,2)·(0,1,0) = 0
     // atom2: (0,0,3)·(0,0,1) = 3
-    let energy: Double = analysis.getInstantEnergy()
+    let energy: Double = analysis.computeInstantEnergy()
     #expect(abs(energy - 3.0) < 1e-9)
 
-    // Test getMagnetization: average of spin weighted by g
+    // Test computeMagnetization: average of spin weighted by g
     // (2*(1,0,0) + 2*(0,1,0) + 2*(0,0,1)) / 6 = (2/6, 2/6, 2/6)
-    let mag: Vector3 = analysis.getMagnetization()
+    let mag: Vector3 = analysis.computeMagnetization()
     #expect(abs(mag.x - 1.0 / 3.0) < 1e-9)
     #expect(abs(mag.y - 1.0 / 3.0) < 1e-9)
     #expect(abs(mag.z - 1.0 / 3.0) < 1e-9)
 
-    // Test getMagnetizationLength: average |spin|
+    // Test computeMagnetizationLength: average |spin|
     // (|1| + |1| + |1|) / 3 = 1.0
-    let magLen: Double = analysis.getMagnetizationLength()
+    let magLen: Double = analysis.computeMagnetizationLength()
     #expect(abs(magLen - 1.0) < 1e-9)
 
-    // Test getMagnetizationSummary: combined vector and length
-    let summary: (vector: Vector3, length: Double) = analysis.getMagnetizationSummary()
+    // Test computeMagnetizationSummary: combined vector and length
+    let summary: (vector: Vector3, length: Double) = analysis.computeMagnetizationSummary()
     #expect(abs(summary.vector.x - 1.0 / 3.0) < 1e-9)
     #expect(abs(summary.vector.y - 1.0 / 3.0) < 1e-9)
     #expect(abs(summary.vector.z - 1.0 / 3.0) < 1e-9)
     #expect(abs(summary.length - 1.0) < 1e-9)
 
-    // Test getTorque: verify computed values
-    let torque: Vector3 = analysis.getTorque()
+    // Test computeTorque: verify isComputed values
+    let torque: Vector3 = analysis.computeTorque()
     #expect(!torque.x.isNaN)
     #expect(!torque.y.isNaN)
     #expect(!torque.z.isNaN)
     // Torque magnitude should be reasonable for the given spins
     #expect(torque.norm() > 0)
 
-    // Test getTemperature: verify formula produces positive value for positive energy and torque
-    let temp: Double = analysis.getTemperature()
+    // Test computeTemperature: verify formula produces positive value for positive energy and torque
+    let temp: Double = analysis.computeTemperature()
     #expect(!temp.isNaN)
     #expect(temp > 0)
 
-    // Test getSusceptibility: verify non-NaN symmetric matrix
-    let chi: Matrix3 = analysis.getSusceptibility()
+    // Test computeSusceptibility: verify non-NaN symmetric matrix
+    let chi: Matrix3 = analysis.computeSusceptibility()
     #expect(!chi.xx.isNaN)
     #expect(!chi.xy.isNaN)
     // Chi should be symmetric
     #expect(abs(chi.xy - chi.yx) < 1e-9)
 
-    // Test getCumulant: <sigma_i> / N
-    let cumulant = analysis.getCumulant()
+    // Test computeCumulant: <sigma_i> / N
+    let cumulant = analysis.computeCumulant()
     #expect(abs(cumulant.xx - 1.0) < 1e-9)
     #expect(abs(cumulant.yy - 1.0) < 1e-9)
     #expect(abs(cumulant.zz - 1.0) < 1e-9)
   }
   @Test func testLaserExcitation() throws {
     // Test Temperatures struct operations
-    let temps: LaserExcitation.Temperatures = LaserExcitation.Temperatures(Electron: 100, Phonon: 50, Spin: 25)
-    #expect(temps.Electron == 100.0)
-    #expect(temps.Phonon == 50.0)
-    #expect(temps.Spin == 25.0)
+    let temps: LaserExcitation.Temperatures = LaserExcitation.Temperatures(electron: 100, phonon: 50, spin: 25)
+    #expect(temps.electron == 100.0)
+    #expect(temps.phonon == 50.0)
+    #expect(temps.spin == 25.0)
 
     // Test addition
-    let temps2: LaserExcitation.Temperatures = LaserExcitation.Temperatures(Electron: 50, Phonon: 25, Spin: 10)
+    let temps2: LaserExcitation.Temperatures = LaserExcitation.Temperatures(electron: 50, phonon: 25, spin: 10)
     let sum: LaserExcitation.Temperatures = temps + temps2
-    #expect(sum.Electron == 150.0)
-    #expect(sum.Phonon == 75.0)
-    #expect(sum.Spin == 35.0)
+    #expect(sum.electron == 150.0)
+    #expect(sum.phonon == 75.0)
+    #expect(sum.spin == 35.0)
 
     // Test scalar multiplication
     let scaled: LaserExcitation.Temperatures = 2.0 * temps
-    #expect(scaled.Electron == 200.0)
-    #expect(scaled.Phonon == 100.0)
-    #expect(scaled.Spin == 50.0)
+    #expect(scaled.electron == 200.0)
+    #expect(scaled.phonon == 100.0)
+    #expect(scaled.spin == 50.0)
 
     // Test Pulse struct
-    let pulse: LaserExcitation.Pulse = LaserExcitation.Pulse(Form: "Gaussian", Fluence: 1.0, Duration: 0.1, Delay: 0.0)
-    #expect(pulse.Form == "Gaussian")
-    #expect(pulse.Fluence == 1.0)
-    #expect(pulse.Duration == 0.1)
-    #expect(pulse.Delay == 0.0)
+    let pulse: LaserExcitation.Pulse = LaserExcitation.Pulse(form: "Gaussian", fluence: 1.0, duration: 0.1, delay: 0.0)
+    #expect(pulse.form == "Gaussian")
+    #expect(pulse.fluence == 1.0)
+    #expect(pulse.duration == 0.1)
+    #expect(pulse.delay == 0.0)
 
     // Test TTM and Coupling structs
     let coupling: LaserExcitation.TTM.Coupling = LaserExcitation.TTM.Coupling(
-      ElectronPhonon: 1e16, ElectronSpin: 1e14, PhononSpin: 1e13)
-    #expect(coupling.ElectronPhonon == 1e16)
-    #expect(coupling.ElectronSpin == 1e14)
-    #expect(coupling.PhononSpin == 1e13)
+      electronPhonon: 1e16, electronSpin: 1e14, phononSpin: 1e13)
+    #expect(coupling.electronPhonon == 1e16)
+    #expect(coupling.electronSpin == 1e14)
+    #expect(coupling.phononSpin == 1e13)
 
     let ttm: LaserExcitation.TTM = LaserExcitation.TTM(
-      EffectiveThickness: 10.0, InitialTemperature: 300.0, Damping: 1.0,
-      HeatCapacity: LaserExcitation.Temperatures(Electron: 100, Phonon: 50, Spin: 25),
-      Coupling: coupling
+      effectiveThickness: 10.0, initialTemperature: 300.0, damping: 1.0,
+      heatCapacity: LaserExcitation.Temperatures(electron: 100, phonon: 50, spin: 25),
+      coupling: coupling
     )
-    #expect(ttm.EffectiveThickness == 10.0)
-    #expect(ttm.InitialTemperature == 300.0)
+    #expect(ttm.effectiveThickness == 10.0)
+    #expect(ttm.initialTemperature == 300.0)
 
     // Test LaserExcitation initialization
     let laser: LaserExcitation = LaserExcitation(
-      CurrentTime: 0.0,
-      temperatures: LaserExcitation.Temperatures(Electron: 300, Phonon: 300, Spin: 300),
+      currentTime: 0.0,
+      temperatures: LaserExcitation.Temperatures(electron: 300, phonon: 300, spin: 300),
       pulse: pulse, ttm: ttm
     )
-    #expect(laser.CurrentTime == 0.0)
-    #expect(laser.temperatures.Electron == 300.0)
+    #expect(laser.currentTime == 0.0)
+    #expect(laser.temperatures.electron == 300.0)
 
-    // Test ComputeInstantPower for Gaussian pulse
-    let power: Double = laser.ComputeInstantPower(time: 0.0)  // At peak (t = delay)
+    // Test computeInstantPower for Gaussian pulse
+    let power: Double = laser.computeInstantPower(time: 0.0)  // At peak (t = delay)
     // Expected: Φ / (σ * ζ) * exp(0) = 1.0 / (0.1 * 10.0) = 1.0
     #expect(abs(power - 1.0) < 1e-9)
 
     // Test computeCp (heat capacity calculation)
-    let cp: Double = laser.computeCp(T: 300, TDebye: 475)
+    let cp: Double = laser.computeDebyeHeatCapacity(temperature: 300, debyeTemperature: 475)
     #expect(!cp.isNaN)
     #expect(abs(cp - 2.1020306487883857) < 1e-9)
 
-    // Test AdvanceTemperaturesGaussian with Euler method
+    // Test advanceTemperaturesGaussian with Euler method
     let laser2: LaserExcitation = LaserExcitation(
-      CurrentTime: 0.0,
-      temperatures: LaserExcitation.Temperatures(Electron: 300, Phonon: 300, Spin: 300),
+      currentTime: 0.0,
+      temperatures: LaserExcitation.Temperatures(electron: 300, phonon: 300, spin: 300),
       pulse: pulse, ttm: ttm
     )
-    laser2.AdvanceTemperaturesGaussian(method: "euler", Δt: 0.01)
-    #expect(abs(laser2.temperatures.Electron - 300.0) < 1e3)
+    laser2.advanceTemperaturesGaussian(method: "euler", Δt: 0.01)
+    #expect(abs(laser2.temperatures.electron - 300.0) < 1e3)
 
     // Test jsonify
     let jsonString: String = try laser.jsonify()
@@ -703,7 +703,7 @@ import Testing
     #expect(abs(g_e.value - 2.00231930436182) < 1e-9)
     #expect(abs(μ_0.value - 2.0133545e-28) < 1e-35)
 
-    #expect(abs(elementary_charge.value - 1.602176634e-19) < 1e-27)
+    #expect(abs(elementaryCharge.value - 1.602176634e-19) < 1e-27)
 
     // Test mathematical constants
     #expect(abs(π - Double.pi) < 1e-9)
@@ -715,7 +715,7 @@ import Testing
     #expect(json.contains("The Bohr Magneton"))
   }
   @Test func testConfigurationHelpers() throws {
-    // Test GenerateCrystalStructure
+    // Test generateCrystalStructure
     let unitCellAtoms: [Atom] = [
       Atom(
         name: "Fe", type: 1, position: Vector3(0, 0, 0),
@@ -731,8 +731,8 @@ import Testing
       position: Vector3(), g: 2.0
     )
 
-    let crystal: [Atom] = GenerateCrystalStructure(
-      UCAtoms: unitCellAtoms, supercell: (2, 1, 1), LatticeConstant: 2.87,
+    let crystal: [Atom] = generateCrystalStructure(
+      unitCellAtoms: unitCellAtoms, supercell: (2, 1, 1), latticeConstant: 2.87,
       initialParameters: initialParams
     )
 
@@ -742,8 +742,8 @@ import Testing
     #expect(crystal[0].type == 1)
 
     // Test substituteRandomAtoms
-    let structure: [Atom] = GenerateCrystalStructure(
-      UCAtoms: unitCellAtoms, supercell: (4, 1, 1), LatticeConstant: 2.87,
+    let structure: [Atom] = generateCrystalStructure(
+      unitCellAtoms: unitCellAtoms, supercell: (4, 1, 1), latticeConstant: 2.87,
       initialParameters: initialParams
     )
 
@@ -754,17 +754,17 @@ import Testing
     )
 
     let substituted: [Atom] = substituteRandomAtoms(
-      structure: structure, initialParameters: NiParams, Percentage: 25.0)
+      structure: structure, initialParameters: NiParams, percentage: 25.0)
     // 8 atoms * 25% = 2 atoms substituted
     let NiCount: Int = substituted.filter { $0.name == "Ni" }.count
     #expect(NiCount == 2)
 
     // Test BoundaryConditions
-    let bc: BoundaryConditions = BoundaryConditions(BoxSize: Vector3(10, 10, 10), PBC: "on")
-    #expect(bc.PBC == "on")
-    #expect(bc.BoxSize.x == 10.0)
+    let bc: BoundaryConditions = BoundaryConditions(boxSize: Vector3(10, 10, 10), pbc: "on")
+    #expect(bc.pbc == "on")
+    #expect(bc.boxSize.x == 10.0)
 
-    // Test ComputeDistance without PBC
+    // Test computeDistance without pbc
     let atom1: Atom = Atom(
       name: "Fe", type: 1, position: Vector3(0, 0, 0),
       moments: .init(spin: Vector3(1, 0, 0), sigma: Matrix3(fill: "identity")), g: 2.0)
@@ -772,20 +772,20 @@ import Testing
       name: "Fe", type: 1, position: Vector3(3, 4, 0),
       moments: .init(spin: Vector3(1, 0, 0), sigma: Matrix3(fill: "identity")), g: 2.0)
 
-    let bcNoPBC: BoundaryConditions = BoundaryConditions(BoxSize: Vector3(10, 10, 10), PBC: "off")
-    let dist: Double = ComputeDistance(BCs: bcNoPBC, atom1: atom1, atom2: atom2)
+    let bcNoPBC: BoundaryConditions = BoundaryConditions(boxSize: Vector3(10, 10, 10), pbc: "off")
+    let dist: Double = computeDistance(boundaryConditions: bcNoPBC, atom1: atom1, atom2: atom2)
     #expect(abs(dist - 5.0) < 1e-9)
 
-    // Test ComputeDistance with PBC (minimum image convention)
+    // Test computeDistance with pbc (minimum image convention)
     let atom3: Atom = Atom(
       name: "Fe", type: 1, position: Vector3(9, 0, 0),
       moments: .init(spin: Vector3(1, 0, 0), sigma: Matrix3(fill: "identity")), g: 2.0)
     let atom4: Atom = Atom(
       name: "Fe", type: 1, position: Vector3(1, 0, 0),
       moments: .init(spin: Vector3(1, 0, 0), sigma: Matrix3(fill: "identity")), g: 2.0)
-    let bcPBC: BoundaryConditions = BoundaryConditions(BoxSize: Vector3(10, 10, 10), PBC: "on")
-    let distPBC: Double = ComputeDistance(BCs: bcPBC, atom1: atom3, atom2: atom4)
-    // Distance with PBC: 9-1=8, but min image: 8-10=-2 → |−2|*1 = 2
+    let bcPBC: BoundaryConditions = BoundaryConditions(boxSize: Vector3(10, 10, 10), pbc: "on")
+    let distPBC: Double = computeDistance(boundaryConditions: bcPBC, atom1: atom3, atom2: atom4)
+    // Distance with pbc: 9-1=8, but min image: 8-10=-2 → |−2|*1 = 2
     #expect(abs(distPBC - 2.0) < 1e-9)
   }
   @Test func testErrors() throws {
@@ -820,4 +820,248 @@ import Testing
     let largeThermostat: Thermostat = Thermostat(type: "classical", T: 1e6)
     #expect(largeThermostat.T == 1e6)
   }
+
+  // MARK: - ParallelSpinIntegration Tests
+
+  @Test func testSpinEnsembleRandom() throws {
+    let ensemble: SpinEnsemble = SpinEnsemble.random(count: 100)
+    #expect(ensemble.count == 100)
+    #expect(ensemble.moments.count == 100)
+    for m: Vector3 in ensemble.moments {
+      #expect(abs(m.norm() - 1.0) < 1e-9)
+    }
+  }
+
+  @Test func testSpinEnsembleInitAndSubscript() throws {
+    let spins: [Vector3] = [
+      Vector3(x: 1, y: 0, z: 0),
+      Vector3(x: 0, y: 1, z: 0),
+      Vector3(x: 0, y: 0, z: 1),
+    ]
+    var ensemble: SpinEnsemble = SpinEnsemble(moments: spins)
+    #expect(ensemble.count == 3)
+    #expect(ensemble.moments[0] == Vector3(x: 1, y: 0, z: 0))
+    ensemble[1] = Vector3(x: 0, y: 0, z: 1)
+    #expect(ensemble[1] == Vector3(x: 0, y: 0, z: 1))
+  }
+
+  @Test func testSpinEnsembleMagnetization() throws {
+    let spins: [Vector3] = [
+      Vector3(x: 1, y: 0, z: 0),
+      Vector3(x: 0, y: 1, z: 0),
+      Vector3(x: 0, y: 0, z: 1),
+    ]
+    let ensemble: SpinEnsemble = SpinEnsemble(moments: spins)
+    #expect(ensemble.magnetization == Vector3(x: 1, y: 1, z: 1))
+    #expect(ensemble.averageMagnetization == Vector3(x: 1.0 / 3.0, y: 1.0 / 3.0, z: 1.0 / 3.0))
+  }
+
+  @Test func testSpinEnsembleEmpty() throws {
+    let ensemble: SpinEnsemble = SpinEnsemble(moments: [])
+    #expect(ensemble.count == 0)
+    #expect(ensemble.magnetization == Vector3())
+    #expect(ensemble.averageMagnetization == Vector3())
+    #expect(validate(e: ensemble) == false)
+    #expect(validate(e: SpinEnsemble.random(count: 3)) == true)
+  }
+
+  @Test func testSpinIntegrationMethodCases() throws {
+    let euler: SpinIntegrationMethod = .euler(dt: 0.01)
+    let symplectic: SpinIntegrationMethod = .symplectic(dt: 0.01, order: .second)
+    if case .euler(let dt) = euler {
+      #expect(dt == 0.01)
+    } else {
+      Issue.record("Expected euler case")
+    }
+    if case .symplectic(let dt, let order) = symplectic {
+      #expect(dt == 0.01)
+      #expect(order == .second)
+    } else {
+      Issue.record("Expected symplectic case")
+    }
+  }
+
+  @Test func testSymplecticOrder() throws {
+    #expect(SymplecticOrder.second == .second)
+  }
+
+  @Test func testEulerIntegrator() throws {
+    var integrator: EulerIntegrator = EulerIntegrator()
+    #expect(integrator.methodName == "Euler")
+
+    var spins: [Vector3] = [Vector3(x: 1, y: 0, z: 0)]
+    let field: (Int) -> Vector3 = { _ in Vector3(x: 0, y: 0, z: 1) }
+    let dt: Double = 0.01
+    integrator.step(spins: &spins, effectiveField: field, dt: dt)
+
+    // Euler: S_{n+1} = S_n + dt * (S_n × h), with (1,0,0) × (0,0,1) = (0,-1,0)
+    let expected: Vector3 = Vector3(x: 1, y: -dt, z: 0)
+    #expect(abs(spins[0].x - expected.x) < 1e-9)
+    #expect(abs(spins[0].y - expected.y) < 1e-9)
+    #expect(abs(spins[0].z - expected.z) < 1e-9)
+  }
+
+  @Test func testSymplecticIntegrator() throws {
+    var integrator: SymplecticIntegrator = SymplecticIntegrator(order: .second)
+    #expect(integrator.methodName == "Symplectic(2nd)")
+    #expect(integrator.order == .second)
+
+    var spins: [Vector3] = [Vector3(x: 1, y: 0, z: 0)]
+    let field: (Int) -> Vector3 = { _ in Vector3(x: 0, y: 0, z: 1) }
+    let dt: Double = 0.01
+    integrator.step(spins: &spins, effectiveField: field, dt: dt)
+
+    // Mirror the implementation: two half-kicks with field recomputed between
+    let halfStep: Double = 0.5 * dt
+    let h: Vector3 = Vector3(x: 0, y: 0, z: 1)
+    var expected: Vector3 = Vector3(x: 1, y: 0, z: 0)
+    expected += halfStep * (expected × h)
+    expected += halfStep * (expected × h)
+    #expect(abs(spins[0].x - expected.x) < 1e-9)
+    #expect(abs(spins[0].y - expected.y) < 1e-9)
+    #expect(abs(spins[0].z - expected.z) < 1e-9)
+  }
+
+  @Test func testParallelSpinExecutorConcurrentPerform() throws {
+    let results: [Int] = ParallelSpinExecutor.concurrentPerform(iterations: 5) { i in
+      i * 2
+    }
+    #expect(results == [0, 2, 4, 6, 8])
+
+    let empty: [Int] = ParallelSpinExecutor.concurrentPerform(iterations: 0) { i in i }
+    #expect(empty.isEmpty)
+  }
+
+  @Test func testParallelSpinExecutorExecuteParallelStep() throws {
+    let results: [Int] = ParallelSpinExecutor.executeParallelStep(4) { i in i + 1 }
+    #expect(results == [1, 2, 3, 4])
+  }
+
+  @Test func testParallelSpinExecutorInitAndSynchronize() throws {
+    let executor: ParallelSpinExecutor = ParallelSpinExecutor(threadCount: 0)
+    #expect(executor.threadCount == 1)
+    let executor2: ParallelSpinExecutor = ParallelSpinExecutor(threadCount: 8)
+    #expect(executor2.threadCount == 8)
+    ParallelSpinExecutor.synchronize()
+  }
+
+  @Test func testParallelStrategy() throws {
+    let strat: ParallelStrategy = .concurrent(4)
+    if case .concurrent(let n) = strat {
+      #expect(n == 4)
+    } else {
+      Issue.record("Expected concurrent strategy")
+    }
+    let seq: ParallelStrategy = .sequential
+    if case .sequential = seq {
+      // expected
+    } else {
+      Issue.record("Expected sequential strategy")
+    }
+  }
+
+  @Test func testSupportingConstants() throws {
+    #expect(defaultTimeStep == 0.01)
+    #expect(defaultThreadCount == 4)
+    #expect(gyromagneticRatio == 1.0)
+    #expect(defaultTimeStepValue == 0.01)
+    #expect(defaultThreadCountValue == 4)
+    #expect(gyromagneticRatioValue == 1.0)
+  }
+
+  @Test func testIntegrateEuler() throws {
+    let spins: [Vector3] = [Vector3(x: 1, y: 0, z: 0)]
+    let ensemble: SpinEnsemble = SpinEnsemble(moments: spins)
+    let field: (Int) -> Vector3 = { _ in Vector3(x: 0, y: 0, z: 1) }
+    let result: SpinEnsemble = integrate(
+      ensemble, method: .euler(dt: 0.01), externalField: field, steps: 1)
+
+    // Euler dt used inside integrate is 0.01 for euler
+    let expected: Vector3 = Vector3(x: 1, y: -0.01, z: 0)
+    #expect(abs(result[0].x - expected.x) < 1e-9)
+    #expect(abs(result[0].y - expected.y) < 1e-9)
+    #expect(abs(result[0].z - expected.z) < 1e-9)
+    #expect(result.count == 1)
+  }
+
+  @Test func testIntegrateSymplectic() throws {
+    let spins: [Vector3] = [Vector3(x: 1, y: 0, z: 0)]
+    let ensemble: SpinEnsemble = SpinEnsemble(moments: spins)
+    let field: (Int) -> Vector3 = { _ in Vector3(x: 0, y: 0, z: 1) }
+    let result: SpinEnsemble = integrate(
+      ensemble, method: .symplectic(dt: 0.01, order: .second), externalField: field, steps: 1)
+
+    // Match SymplecticIntegrator with dt = 0.001 (as used by integrate for symplectic)
+    let halfStep: Double = 0.5 * 0.001
+    let h: Vector3 = Vector3(x: 0, y: 0, z: 1)
+    var expected: Vector3 = Vector3(x: 1, y: 0, z: 0)
+    expected += halfStep * (expected × h)
+    expected += halfStep * (expected × h)
+    #expect(abs(result[0].x - expected.x) < 1e-9)
+    #expect(abs(result[0].y - expected.y) < 1e-9)
+    #expect(abs(result[0].z - expected.z) < 1e-9)
+  }
+
+  @Test func testAdvanceStepFunction() throws {
+    var ensemble: SpinEnsemble = SpinEnsemble(moments: [Vector3(x: 1, y: 0, z: 0)])
+    let field: (Int) -> Vector3 = { _ in Vector3(x: 0, y: 0, z: 1) }
+    let change: Vector3 = advanceStep(
+      &ensemble, method: .euler(dt: 0.01), externalField: field)
+    #expect(change == Vector3())
+  }
+
+  @Test func testVector3CrossProductXML() throws {
+    let a: Vector3 = Vector3(x: 1, y: 0, z: 0)
+    let b: Vector3 = Vector3(x: 0, y: 1, z: 0)
+    #expect((a × b) == Vector3(x: 0, y: 0, z: 1))
+  }
+
+  @Test func testVector3DotProductDeg() throws {
+    let a: Vector3 = Vector3(x: 1, y: 0, z: 0)
+    let b: Vector3 = Vector3(x: 1, y: 0, z: 0)
+    #expect((a ° b) == 1.0)
+  }
+
+  @Test func testVector3ScalarMultiplyAndAddSub() throws {
+    let a: Vector3 = Vector3(x: 1, y: 2, z: 3)
+    #expect(2.0 * a == Vector3(x: 2, y: 4, z: 6))
+    #expect(a + Vector3(x: 1, y: 1, z: 1) == Vector3(x: 2, y: 3, z: 4))
+    #expect(a - Vector3(x: 1, y: 1, z: 1) == Vector3(x: 0, y: 1, z: 2))
+  }
+  @Test func testPreservedJSONKeys() throws {
+    let boundary = BoundaryConditions(boxSize: Vector3(2, 3, 4), pbc: "on")
+    let bData = try JSONEncoder().encode(boundary)
+    let bJSON = String(data: bData, encoding: .utf8)!
+    #expect(bJSON.contains("\"BoxSize\""))
+    #expect(bJSON.contains("\"PBC\""))
+  }
+
+  @Test func testPreservedInteractionJSONKeys() throws {
+    let atom = Atom(name: "Ni", position: Vector3(1, 0, 0), moments: Atom.Moments(), g: 2.0)
+    let interaction = Interaction([atom]).zeemanField(Vector3(0, 0, 1), value: 0.1).dampingField(0.01)
+    let iJSON = try interaction.jsonify()
+    #expect(iJSON.contains("\"computed\""))
+    #expect(iJSON.contains("\"sttConfig\""))
+    #expect(iJSON.contains("\"demagConfig\""))
+    let integrator = Integrator(interaction)
+    #expect(try integrator.jsonify().contains("\"h\""))
+  }
+
+  @Test func testPreservedProgramJSONKeys() throws {
+    let program = SimulationProgram(Integrator(Interaction()))
+    let data = try JSONEncoder().encode(program)
+    let pJSON = String(data: data, encoding: .utf8)!
+    #expect(pJSON.contains("\"I\""))
+  }
+
+  @Test func testPreservedLaserJSONKeys() throws {
+    let laser = LaserExcitation()
+    let lJSON = try laser.jsonify()
+    for key in ["CurrentTime", "Electron", "Phonon", "Spin", "Form", "Fluence",
+      "Duration", "Delay", "EffectiveThickness", "InitialTemperature", "Damping",
+      "HeatCapacity", "Coupling", "ElectronPhonon", "ElectronSpin", "PhononSpin"] {
+      #expect(lJSON.contains("\"\(key)\""))
+    }
+  }
+
 }

@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pass.
+
 ## Project Overview
 
 This project, `spinswift`, is a command-line application written in Swift for performing atomic spin simulations. It targets the macOS and Debian 12/13 platforms. Based on the source code, it appears to be a tool for solid-state physics research, specifically for simulating properties of magnetic materials. The main application simulates the behavior of Nickel in a face-centered cubic (FCC) crystal lattice to determine its Curie temperature. The project relies on the GNU Scientific Library (GSL) and PythonKit for numerical calculations and Python interoperability, respectively.
@@ -126,9 +128,9 @@ When you need to search docs, use `context7` tools.
 9. **LaserHeating.swift** - Laser excitation and heating:
     - Two-Temperature (2TM) model (active)
     - Private inactive Three-Temperature (3TM) equations
-    - Gaussian pulse simulation with `ComputeInstantPower`
+    - Gaussian pulse simulation with `computeInstantPower(time:)`
     - Electron-phonon coupling in active 2TM
-    - Temperature evolution using `AdvanceTemperaturesGaussian` with `euler`, `rk1`, `rk2`, `rk4`
+    - Temperature evolution using `advanceTemperaturesGaussian(method:Δt:)` with `euler`, `rk1`, `rk2`, `rk4`
 
 10. **FileManagement.swift** - Data I/O:
     - Save simulation results to files

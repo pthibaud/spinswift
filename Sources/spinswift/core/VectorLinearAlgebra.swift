@@ -1,19 +1,19 @@
-/*
-This work is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
-*/
+// This work is licensed under the Creative Commons Attribution-ShareAlike 4.0
+// International License. To view a copy of this license, visit
+// http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+// Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
 import Foundation
 
-/// A struct for managing 3D-vectors with SIMD acceleration.
-///
-/// The purpose of this struct is to interact with three-dimensional vectors efficiently
-/// using hardware-accelerated SIMD instructions.
-/// - Author: Pascal Thibaudeau
-/// - Date: 14/04/2023
-/// - Version: 0.2 (Optimized)
+/// Operator for the vector cross product.
 infix operator ×
+/// Operator for the vector dot product.
 infix operator °
+/// Operator for the vector outer product.
 infix operator ⊗
 
+/// A 3D vector backed by SIMD storage.
+///
+/// The type provides hardware-accelerated arithmetic and Codable support.
 public struct Vector3: Codable, Sendable {
   /// Internal SIMD storage for hardware acceleration.
   internal var storage: SIMD3<Double>
@@ -93,13 +93,13 @@ public struct Vector3: Codable, Sendable {
           Double.random(in: -1...1),
           Double.random(in: -1...1)
         )
-        self.normalized()
+        self.normalize()
       default: break
       }
     }
 
     if normalize == true {
-      self.normalized()
+      self.normalize()
     }
   }
 
@@ -114,7 +114,7 @@ public struct Vector3: Codable, Sendable {
   /// Normalizes the vector in place.
   ///
   /// If the norm of the vector is zero, the vector remains unchanged.
-  mutating func normalized() {
+  mutating func normalize() {
     let n: Double = self.norm()
     if n != 0 {
       storage /= n
@@ -122,7 +122,7 @@ public struct Vector3: Codable, Sendable {
   }
 
   /// Prints the vector components to the console in the format `<x,y,z>`.
-  func displayed() {
+  func display() {
     Swift.print("<\(self.x),\(self.y),\(self.z)>")
   }
 
@@ -198,16 +198,24 @@ public struct Vector3: Codable, Sendable {
     case x, y, z
   }
 
+  /// Creates a vector by decoding its `x`, `y`, and `z` components.
+  /// - Parameter decoder: The decoder to read from.
+  /// - Throws: An error if any component cannot be decoded.
   public init(from decoder: Decoder) throws {
-    let container: KeyedDecodingContainer<Vector3.CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+    let container: KeyedDecodingContainer<Vector3.CodingKeys> = try decoder.container(
+      keyedBy: CodingKeys.self)
     let x: Double = try container.decode(Double.self, forKey: .x)
     let y: Double = try container.decode(Double.self, forKey: .y)
     let z: Double = try container.decode(Double.self, forKey: .z)
     self.storage = SIMD3<Double>(x, y, z)
   }
 
+  /// Encodes the vector's `x`, `y`, and `z` components.
+  /// - Parameter encoder: The encoder to write to.
+  /// - Throws: An error if encoding fails.
   public func encode(to encoder: Encoder) throws {
-    var container: KeyedEncodingContainer<Vector3.CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
+    var container: KeyedEncodingContainer<Vector3.CodingKeys> = encoder.container(
+      keyedBy: CodingKeys.self)
     try container.encode(storage.x, forKey: .x)
     try container.encode(storage.y, forKey: .y)
     try container.encode(storage.z, forKey: .z)
@@ -231,7 +239,7 @@ public struct Vector3: Codable, Sendable {
 ///   - b: The second vector.
 /// - Returns: The Euclidean distance between `a` and `b`.
 @inline(__always)
-public func Distance(_ a: Vector3, _ b: Vector3) -> Double {
+public func distance(_ a: Vector3, _ b: Vector3) -> Double {
   // Access internal storage if possible, but Vector3 is a struct now.
   // Actually we can just use operators since they are optimized.
   return (a - b).norm()

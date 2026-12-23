@@ -16,6 +16,10 @@ jobs:
         run: brew install gsl uv
       - uses: actions/checkout@v5
       - uses: SwiftyLab/setup-swift@latest
+      - name: Check core style
+        run: |
+          swift format lint --strict --configuration .swift-format $(git ls-files 'Sources/spinswift/core/*.swift')
+          python3 scripts/check-core-style.py
       - name: Build
         run: swift build
       - name: Run tests
