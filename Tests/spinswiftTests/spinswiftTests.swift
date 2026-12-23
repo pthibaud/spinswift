@@ -225,6 +225,87 @@ import Testing
     #expect(abs(atomLLG.moments.spin.x - atomDLLB.moments.spin.x) < 1e-7)
     #expect(abs(atomLLG.moments.spin.y - atomDLLB.moments.spin.y) < 1e-7)
   }
+  @Test func testMomentsBoxedOptionalSigma() throws {
+    let spin: Vector3 = Vector3(1, 0, 0)
+    let identity: Matrix3 = Matrix3(fill: "identity")
+    let spinOnly: Atom.Moments = Atom.Moments(spin: spin)
+    #expect(spinOnly.sigma == nil)
+
+    let withSigma: Atom.Moments = Atom.Moments(spin: spin, sigma: identity)
+    #expect(withSigma.sigma! == identity)
+
+    let sum: Atom.Moments = spinOnly + withSigma
+    #expect(sum.spin == Vector3(2, 0, 0))
+    #expect(sum.sigma == nil)
+
+    let scaledNil: Atom.Moments = 2.0 * spinOnly
+    #expect(scaledNil.sigma == nil)
+    let scaledSigma: Atom.Moments = 2.0 * withSigma
+    #expect(scaledSigma.sigma! == 2.0 * identity)
+
+    var accumulated: Atom.Moments = withSigma
+    accumulated += withSigma
+    #expect(accumulated.sigma! == 2.0 * identity)
+    accumulated += spinOnly
+    #expect(accumulated.sigma == nil)
+
+    var copied: Atom.Moments = withSigma
+    copied.sigma = Matrix3(fill: "ones")
+    #expect(withSigma.sigma! == identity)
+    #expect(copied.sigma! == Matrix3(fill: "ones"))
+    copied.sigma = nil
+    #expect(copied.sigma == nil)
+    #expect(withSigma.sigma! == identity)
+
+    #expect(MemoryLayout<Atom.Moments>.stride < MemoryLayout<Matrix3>.stride)
+  }
+
+  @Test func testMomentsCodablePreservesOptionalSigma() throws {
+    let spinOnly: Atom.Moments = Atom.Moments(spin: Vector3(1, 0, 0))
+    let spinOnlyData: Data = try JSONEncoder().encode(spinOnly)
+    let spinOnlyJSON: String = String(data: spinOnlyData, encoding: .utf8)!
+    #expect(spinOnlyJSON.contains("\"spin\""))
+    #expect(!spinOnlyJSON.contains("\"sigma\""))
+    let decodedSpinOnly: Atom.Moments = try JSONDecoder().decode(
+      Atom.Moments.self, from: spinOnlyData)
+    #expect(decodedSpinOnly.sigma == nil)
+
+    let legacyJSON: String = "{\"spin\":{\"x\":1,\"y\":0,\"z\":0}}"
+    let legacyData: Data = Data(legacyJSON.utf8)
+    let decodedLegacy: Atom.Moments = try JSONDecoder().decode(
+      Atom.Moments.self, from: legacyData)
+    #expect(decodedLegacy.spin == Vector3(1, 0, 0))
+    #expect(decodedLegacy.sigma == nil)
+
+    let identity: Matrix3 = Matrix3(fill: "identity")
+    let withSigma: Atom.Moments = Atom.Moments(spin: Vector3(0, 1, 0), sigma: identity)
+    let withSigmaData: Data = try JSONEncoder().encode(withSigma)
+    let withSigmaJSON: String = String(data: withSigmaData, encoding: .utf8)!
+    #expect(withSigmaJSON.contains("\"sigma\""))
+    let decodedWithSigma: Atom.Moments = try JSONDecoder().decode(
+      Atom.Moments.self, from: withSigmaData)
+    #expect(decodedWithSigma.spin == Vector3(0, 1, 0))
+    #expect(decodedWithSigma.sigma! == identity)
+  }
+
+  @Test func testLLGDoesNotMaterializeSigmaAndDLLBInitializesIt() throws {
+    let thermostat: Thermostat = Thermostat(type: "classical", T: 0.0, α: 0.0)
+    let llgAtom: Atom = Atom(
+      name: "Fe", type: 1, ω: Vector3(0, 0, γ.value),
+      moments: Atom.Moments(spin: Vector3(1, 0, 0)), g: 2.0)
+    llgAtom.advanceMoments(method: "llg_euler", Δt: 0.01, thermostat: thermostat)
+    #expect(llgAtom.moments.sigma == nil)
+
+    for method in ["dllb_euler", "dllb_rk4"] {
+      let atom: Atom = Atom(
+        name: "Fe", type: 1, ω: Vector3(0, 0, γ.value),
+        moments: Atom.Moments(spin: Vector3(1, 0, 0)), g: 2.0)
+      atom.advanceMoments(method: method, Δt: 0.01, thermostat: thermostat)
+      #expect(atom.moments.sigma != nil)
+      #expect(!atom.moments.spin.x.isNaN)
+    }
+  }
+
   @Test func testThermostat() throws {
 
     // Test Quantum 2 (Quadratic)
@@ -275,7 +356,7 @@ import Testing
     #expect(abs(lat.a - 2.8630355) < 1e-9 && abs(lat.b - lat.a) < 1e-9 && abs(lat.c - lat.a) < 1e-9)
     #expect(
       abs(lat.alpha - 90.0) < 1e-9 && abs(lat.beta - 90.0) < 1e-9 && abs(lat.gamma - 90.0) < 1e-9)
-    for st in structure.species { #expect(st.element.symbol == "Fe") }
+    for st: PythonObject in structure.species { #expect(st.element.symbol == "Fe") }
   }
   @Test func testInteractionInitialization() throws {
     let atom1: Atom = Atom(
@@ -1040,7 +1121,7 @@ import Testing
   }
 
   @Test func testPreservedInteractionJSONKeys() throws {
-    let atom = Atom(name: "Ni", position: Vector3(1, 0, 0), moments: Atom.Moments(), g: 2.0)
+    let atom = Atom(name: "Ni", position: Vector3(1, 0, 0), moments: Atom.Moments(spin: Vector3(1,0,0)), g: 2.0)
     let interaction = Interaction([atom]).zeemanField(Vector3(0, 0, 1), value: 0.1).dampingField(0.01)
     let iJSON = try interaction.jsonify()
     #expect(iJSON.contains("\"computed\""))
