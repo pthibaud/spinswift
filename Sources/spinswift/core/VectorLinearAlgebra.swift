@@ -79,7 +79,7 @@ public struct Vector3: Codable, Sendable {
   ) {
     self.storage = SIMD3<Double>(x ?? 0, y ?? 0, z ?? 0)
 
-    if let dir = direction?.lowercased() {
+    if let dir: String = direction?.lowercased() {
       switch dir {
       case "+x": self.storage = SIMD3<Double>(1, 0, 0)
       case "-x": self.storage = SIMD3<Double>(-1, 0, 0)
@@ -115,7 +115,7 @@ public struct Vector3: Codable, Sendable {
   ///
   /// If the norm of the vector is zero, the vector remains unchanged.
   mutating func normalized() {
-    let n = self.norm()
+    let n: Double = self.norm()
     if n != 0 {
       storage /= n
     }
@@ -154,8 +154,8 @@ public struct Vector3: Codable, Sendable {
   ///
   /// (a.y*b.z - a.z*b.y, a.z*b.x - a.x*b.z, a.x*b.y - a.y*b.x)
   public static func × (a: Vector3, b: Vector3) -> Vector3 {
-    let s1 = a.storage
-    let s2 = b.storage
+    let s1: SIMD3<Double> = a.storage
+    let s2: SIMD3<Double> = b.storage
     return Vector3(
       s1.y * s2.z - s1.z * s2.y,
       s1.z * s2.x - s1.x * s2.z,
@@ -199,15 +199,15 @@ public struct Vector3: Codable, Sendable {
   }
 
   public init(from decoder: Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    let x = try container.decode(Double.self, forKey: .x)
-    let y = try container.decode(Double.self, forKey: .y)
-    let z = try container.decode(Double.self, forKey: .z)
+    let container: KeyedDecodingContainer<Vector3.CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+    let x: Double = try container.decode(Double.self, forKey: .x)
+    let y: Double = try container.decode(Double.self, forKey: .y)
+    let z: Double = try container.decode(Double.self, forKey: .z)
     self.storage = SIMD3<Double>(x, y, z)
   }
 
   public func encode(to encoder: Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
+    var container: KeyedEncodingContainer<Vector3.CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(storage.x, forKey: .x)
     try container.encode(storage.y, forKey: .y)
     try container.encode(storage.z, forKey: .z)
@@ -215,8 +215,8 @@ public struct Vector3: Codable, Sendable {
 
   /// Encodes the vector into a JSON string.
   public func jsonify() throws -> String {
-    let data = try JSONEncoder().encode(self)
-    if let jsonString = String(data: data, encoding: .utf8) {
+    let data: Data = try JSONEncoder().encode(self)
+    if let jsonString: String = String(data: data, encoding: .utf8) {
       return jsonString
     } else {
       throw SpinswiftError.encodingError("Failed to encode JSON")
