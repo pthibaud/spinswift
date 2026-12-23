@@ -192,10 +192,10 @@ Simulates individual or multi-spin dynamics:
 - Integration over specified time intervals
 
 ### 4. Paramagnetic Spins
-`simulate(Program: "paramagnetic_spins", ...)` is recognized but currently does nothing (`break`); no paramagnetic implementation is wired.
+`SimulationProgram.Program.paramagneticSpins` is recognized but not implemented; `simulate(program:inputs:)` throws `SpinswiftError.programNotImplemented`. No paramagnetic implementation is wired.
 
 ### 5. Macrospin with dLLB
-Not currently dispatched by `SimulationProgram.simulate`; `macrospin` appears in help output but has no case. Simplified single-particle dLLB can be constructed directly with `Atom` + `dllb_euler`/`dllb_rk4`, user-defined external fields, and supported integration methods.
+`SimulationProgram.Program.macrospin` is listed by `printAvailablePrograms()` but not implemented; `simulate(program:inputs:)` throws `SpinswiftError.programNotImplemented`. Simplified single-particle dLLB can be constructed directly with `Atom` + `dllb_euler`/`dllb_rk4`, user-defined external fields, and supported integration methods.
 
 ## Key Features
 

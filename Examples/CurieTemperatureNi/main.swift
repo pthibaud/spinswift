@@ -7,7 +7,7 @@ PythonEnvironment.configure()
 let logger: Logger = Logger(label: "CurieTemperatureNi")
 
 struct SimulationConfig {
-  var method: String
+  var integrationMethod: SimulationProgram.IntegrationMethod
   var element: String
   var exchangeCoupling: Double
   var temperatureRange: (initial: Double, step: Double, final: Double)
@@ -21,7 +21,7 @@ func runSimulation(config: SimulationConfig) throws -> SimulationProgram {
  
   // 1. Initialize simulation program inputs
   let simulationInputs: SimulationProgram.Inputs = SimulationProgram.Inputs(
-    method: config.method,
+    integrationMethod: config.integrationMethod,
     initialTemperature: config.temperatureRange.initial,
     ΔT: config.temperatureRange.step,
     finalTemperature: config.temperatureRange.final,
@@ -79,14 +79,14 @@ func runSimulation(config: SimulationConfig) throws -> SimulationProgram {
   let integrator: Integrator = Integrator(interaction)
   // 6. Run simulation
   let simulation: SimulationProgram = SimulationProgram(integrator)
-  simulation.simulate(program: "curie_temperature", inputs: simulationInputs)
+  try simulation.simulate(program: .curieTemperature, inputs: simulationInputs)
   return simulation
 }
 
 // Main execution
 
 let config: SimulationConfig = SimulationConfig(
-  method: "dllb_euler",
+  integrationMethod: .dllbEuler,
   element: "Ni",
   exchangeCoupling: 17.2,
   temperatureRange: (initial: 0, step: 50, final: 50),
@@ -96,4 +96,4 @@ let config: SimulationConfig = SimulationConfig(
   supercellSize: (x: 3, y: 3, z: 3)
 )
 
-let sortie: SimulationProgram = try runSimulation(config: config)
+let output: SimulationProgram = try runSimulation(config: config)

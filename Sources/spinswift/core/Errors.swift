@@ -7,11 +7,16 @@ public enum SpinswiftError: Error, CustomStringConvertible {
   /// Occurs when JSON encoding or decoding fails.
   case encodingError(String)
 
+  /// Occurs when a recognized simulation program is not implemented.
+  case programNotImplemented(String)
+
   /// A human-readable description of the error.
   public var description: String {
     switch self {
     case .encodingError(let message):
       return "Encoding Error: \(message)"
+    case .programNotImplemented(let program):
+      return "Program Not Implemented: \(program)"
     }
   }
 }

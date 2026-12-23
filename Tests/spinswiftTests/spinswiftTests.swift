@@ -793,6 +793,9 @@ import Testing
     let encodingError: SpinswiftError = SpinswiftError.encodingError("test message")
     #expect(encodingError.description == "Encoding Error: test message")
 
+    let programError: SpinswiftError = SpinswiftError.programNotImplemented("macrospin")
+    #expect(programError.description == "Program Not Implemented: macrospin")
+
     // Test JSON serialization
     let validConstant: PhysicalConstants = PhysicalConstants(value: 1.0, description: "test", units: "test")
     let json: String = try validConstant.jsonify()
@@ -1052,6 +1055,51 @@ import Testing
     let data = try JSONEncoder().encode(program)
     let pJSON = String(data: data, encoding: .utf8)!
     #expect(pJSON.contains("\"I\""))
+  }
+
+  @Test func testSimulationProgramInputsDefaultsAndEnums() throws {
+    let defaults: SimulationProgram.Inputs = SimulationProgram.Inputs()
+    #expect(defaults.integrationMethod == .dllbRK4)
+    #expect(defaults.initialTemperature == 0)
+    #expect(defaults.ΔT == 0)
+    #expect(defaults.finalTemperature == 0)
+    #expect(defaults.Δt == 0)
+    #expect(defaults.finalTime == 0)
+
+    let methods: [SimulationProgram.IntegrationMethod] = [
+      .llgEuler, .llgSymplectic, .llgSymplecticFull, .dllbEuler, .dllbRK4,
+    ]
+    #expect(
+      methods.map { $0.rawValue } == [
+        "llg_euler", "llg_symplectic", "llg_symplectic_full", "dllb_euler", "dllb_rk4",
+      ])
+    #expect(
+      SimulationProgram.Program.allCases.map { $0.rawValue } == [
+        "curie_temperature", "optical_pulse", "time_dynamics", "paramagnetic_spins", "macrospin",
+      ])
+  }
+
+  @Test func testSimulationProgramInputsJSONCompatibility() throws {
+    let inputs: SimulationProgram.Inputs = SimulationProgram.Inputs(
+      integrationMethod: .dllbRK4, initialTemperature: 300)
+    let data: Data = try JSONEncoder().encode(inputs)
+    let json: String = String(data: data, encoding: .utf8)!
+    #expect(json.contains("\"method\":\"dllb_rk4\""))
+    let decoded: SimulationProgram.Inputs = try JSONDecoder().decode(
+      SimulationProgram.Inputs.self, from: data)
+    #expect(decoded.integrationMethod == .dllbRK4)
+    #expect(decoded.initialTemperature == 300)
+  }
+
+  @Test func testSimulationProgramRejectsUnimplementedPrograms() throws {
+    let simulation: SimulationProgram = SimulationProgram(Integrator(Interaction()))
+    let inputs: SimulationProgram.Inputs = SimulationProgram.Inputs()
+    #expect(throws: SpinswiftError.self) {
+      try simulation.simulate(program: .paramagneticSpins, inputs: inputs)
+    }
+    #expect(throws: SpinswiftError.self) {
+      try simulation.simulate(program: .macrospin, inputs: inputs)
+    }
   }
 
   @Test func testPreservedLaserJSONKeys() throws {
